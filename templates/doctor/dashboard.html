@@ -1,0 +1,80 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, status_badge, visit_badge, pay_badge, star_row, empty %}
+{% block title %}Doctor Dashboard{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div><h1 class="h3 page-title mb-0">Good day, {{ session.name }}</h1>
+        <p class="text-muted mb-0">{{ today|length }} appointment{{ 's' if today|length != 1 }} today</p></div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('doctor.slots') }}" class="btn btn-outline-primary"><i class="bi bi-clock"></i> Add slots</a>
+        <a href="{{ url_for('doctor.leaves') }}" class="btn btn-outline-secondary"><i class="bi bi-calendar-x"></i> Mark leave</a>
+    </div>
+</div>
+
+{% for a in announcements %}
+<div class="alert alert-info d-flex gap-2"><i class="bi bi-megaphone mt-1"></i><div><strong>{{ a.title }}</strong> &ndash; {{ a.body }}</div></div>
+{% endfor %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">{{ stat_card('Upcoming appointments', stats.upcoming, 'calendar-event', 'primary') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('Free future slots', stats.free_slots, 'clock', 'success') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('Patients treated', stats.patients, 'people', 'info') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('Earnings this month', stats.month_earnings|inr, 'wallet2', 'warning', ('Rating ' ~ stats.rating ~ ' ★') if stats.rating) }}</div>
+</div>
+
+{% if next_up %}
+<div class="card mb-4 border-primary">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+        <span class="stat-icon bg-primary-subtle text-primary-emphasis"><i class="bi bi-person-check"></i></span>
+        <div class="flex-grow-1"><div class="small text-muted">Next patient</div>
+            <div class="fw-semibold">{{ next_up.patient_name }} &middot; {{ next_up.start_time|hm }}</div>
+            <div class="small text-muted">{{ next_up.reason or 'No reason given' }}</div></div>
+        {% if next_up.visit_type == 'video' %}<a class="btn btn-success" href="{{ next_up.video_link }}" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> Start video call</a>{% endif %}
+        <a class="btn btn-primary" href="{{ url_for('doctor.prescription', appt_id=next_up.id) }}"><i class="bi bi-file-earmark-medical"></i> Write prescription</a>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header">Today's schedule</div>
+            {% if today %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Time</th><th>Patient</th><th>Visit</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                    <tbody>
+                    {% for a in today %}
+                    <tr>
+                        <td class="text-nowrap fw-semibold">{{ a.start_time|hm }}</td>
+                        <td><a href="{{ url_for('doctor.patient_history', patient_id=a.patient_id) }}">{{ a.patient_name }}</a>
+                            <div class="small text-muted">{{ a.reason or '' }}</div></td>
+                        <td>{{ visit_badge(a.visit_type) }}<div>{{ pay_badge(a.payment_status) }}</div></td>
+                        <td>{{ status_badge(a.status) }}</td>
+                        <td class="text-end text-nowrap">
+                            {% if a.visit_type == 'video' and a.status == 'booked' %}<a class="btn btn-sm btn-success" href="{{ a.video_link }}" target="_blank" rel="noopener" title="Join video"><i class="bi bi-camera-video"></i></a>{% endif %}
+                            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('doctor.prescription', appt_id=a.id) }}" title="Prescription"><i class="bi bi-file-earmark-medical"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('cup-hot', 'No appointments today.') }}{% endif %}
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">Latest reviews</div>
+            <div class="card-body">
+                {% for r in reviews %}
+                <div class="{{ 'border-top pt-3 mt-3' if not loop.first }}">
+                    <div class="d-flex justify-content-between"><strong class="small">{{ r.patient_name }}</strong>{{ star_row(r.rating) }}</div>
+                    <p class="small text-muted mb-0">{{ r.comment or '—' }}</p>
+                </div>
+                {% else %}{{ empty('star', 'No reviews yet.') }}{% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

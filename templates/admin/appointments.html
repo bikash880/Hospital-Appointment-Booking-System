@@ -1,0 +1,37 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, pay_badge, visit_badge, empty %}
+{% block title %}All Appointments{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-3">Appointments <span class="badge text-bg-light">{{ appointments|length }}</span></h1>
+<form class="card p-3 mb-3" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-2"><label class="form-label small" for="start">From</label><input type="date" class="form-control" id="start" name="start" value="{{ start }}"></div>
+        <div class="col-6 col-md-2"><label class="form-label small" for="end">To</label><input type="date" class="form-control" id="end" name="end" value="{{ end }}"></div>
+        <div class="col-md-2"><label class="form-label small" for="q">Name</label><input class="form-control" id="q" name="q" value="{{ f.q }}" placeholder="Patient / doctor"></div>
+        <div class="col-4 col-md-2"><label class="form-label small" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">All</option>
+            {% for s in ['booked', 'completed', 'cancelled'] %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-4 col-md-1"><label class="form-label small" for="visit">Visit</label><select class="form-select" id="visit" name="visit"><option value="">All</option>
+            <option value="clinic" {{ 'selected' if f.visit == 'clinic' }}>Clinic</option><option value="video" {{ 'selected' if f.visit == 'video' }}>Video</option></select></div>
+        <div class="col-4 col-md-1"><label class="form-label small" for="payment">Payment</label><select class="form-select" id="payment" name="payment"><option value="">All</option>
+            {% for s in ['paid', 'unpaid', 'refunded'] %}<option value="{{ s }}" {{ 'selected' if f.payment == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary">Apply</button></div>
+    </div>
+</form>
+<div class="card">
+    {% if appointments %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>ID</th><th>Date &amp; time</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Visit</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for a in appointments %}
+            <tr><td class="small">MB-{{ '%06d'|format(a.id) }}</td><td class="text-nowrap">{{ a.slot_date|d }} {{ a.start_time|hm }}</td>
+                <td><a href="{{ url_for('admin.patient_detail', patient_id=a.patient_id) }}">{{ a.patient_name }}</a></td><td>{{ a.doctor_name }}</td><td>{{ a.department }}</td>
+                <td>{{ visit_badge(a.visit_type) }}</td><td>{{ pay_badge(a.payment_status) }}</td><td>{{ status_badge(a.status) }}</td>
+                <td>{% if a.prescription_id %}<a href="{{ url_for('patient.prescription', appt_id=a.id) }}" title="Prescription"><i class="bi bi-file-earmark-medical"></i></a>{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('calendar2-x', 'No appointments match these filters.') }}{% endif %}
+</div>
+{% endblock %}

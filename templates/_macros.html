@@ -1,0 +1,104 @@
+{# =====================================================================
+   _macros.html - reusable UI pieces.
+   Import: {% from "_macros.html" import status_badge, stat_card, ... %}
+   ===================================================================== #}
+
+{# Appointment status: colour + icon + text (never colour alone) #}
+{% macro status_badge(status) -%}
+    {% set m = {'booked': ('primary', 'calendar-check'), 'completed': ('success', 'check2-circle'),
+                'cancelled': ('secondary', 'x-circle')} %}
+    {% set c, i = m.get(status, ('dark', 'circle')) %}
+    <span class="badge text-bg-{{ c }} text-capitalize"><i class="bi bi-{{ i }}"></i> {{ status }}</span>
+{%- endmacro %}
+
+{% macro pay_badge(status) -%}
+    {% set m = {'paid': ('success', 'check-lg'), 'unpaid': ('warning', 'hourglass-split'), 'refunded': ('info', 'arrow-counterclockwise'),
+                'failed': ('danger', 'x-lg'), 'created': ('secondary', 'dot')} %}
+    {% set c, i = m.get(status, ('secondary', 'dot')) %}
+    <span class="badge text-bg-{{ c }} text-capitalize"><i class="bi bi-{{ i }}"></i> {{ status }}</span>
+{%- endmacro %}
+
+{% macro visit_badge(kind) -%}
+    {% if kind == 'video' %}<span class="badge bg-info-subtle text-info-emphasis"><i class="bi bi-camera-video"></i> Video</span>
+    {% else %}<span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-hospital"></i> In-clinic</span>{% endif %}
+{%- endmacro %}
+
+{# Five star icons for a rating (e.g. 4.3) #}
+{% macro star_row(rating, count=None) -%}
+    <span class="stars" title="{{ '%.1f'|format(rating|float) }} out of 5">
+        {%- for s in rating|stars -%}<i class="bi bi-star{{ '-fill' if s == 'full' else ('-half' if s == 'half' else '') }}"></i>{%- endfor -%}
+    </span>
+    {%- if count is not none %} <span class="small text-muted">{{ '%.1f'|format(rating|float) }} ({{ count }})</span>{% endif %}
+{%- endmacro %}
+
+{# Dashboard statistic tile #}
+{% macro stat_card(label, value, icon, color='primary', sub=None) -%}
+    <div class="card stat-card h-100">
+        <div class="card-body d-flex align-items-center gap-3">
+            <span class="stat-icon bg-{{ color }}-subtle text-{{ color }}-emphasis"><i class="bi bi-{{ icon }}"></i></span>
+            <div class="min-w-0">
+                <div class="stat-value">{{ value }}</div>
+                <div class="text-muted small">{{ label }}</div>
+                {% if sub %}<div class="small text-muted">{{ sub }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+{%- endmacro %}
+
+{# Doctor card used on the home page, search results and department pages #}
+{% macro doctor_card(d, reveal='') -%}
+    <div class="card doctor-card card-hover h-100 {{ reveal }}">
+        <a href="{{ url_for('main.doctor_profile', doctor_id=d.id) }}" class="photo-wrap d-block">
+            <img class="doctor-photo" src="{{ doctor_photo(d) }}" alt="Photo of {{ d.name }}" loading="lazy">
+            <span class="pill badge bg-white text-primary shadow-sm"><i class="bi bi-{{ d.dep_icon }}"></i> {{ d.department }}</span>
+            {% if d.video_consult %}<span class="pill-right badge bg-info text-dark shadow-sm" title="Offers video consultation"><i class="bi bi-camera-video"></i></span>{% endif %}
+        </a>
+        <div class="card-body d-flex flex-column">
+            <h5 class="mb-0"><a class="text-reset" href="{{ url_for('main.doctor_profile', doctor_id=d.id) }}">{{ d.name }}</a></h5>
+            <div class="text-brand small mb-2">{{ d.specialization }}</div>
+            <div class="mb-2">{{ star_row(d.rating, d.review_count) }}</div>
+            <ul class="list-unstyled small text-muted mb-3">
+                <li><i class="bi bi-mortarboard me-1"></i>{{ d.qualification }}</li>
+                <li><i class="bi bi-briefcase me-1"></i>{{ d.experience_years }} years experience</li>
+                <li><i class="bi bi-clock me-1"></i>
+                    {% if d.next_available %}Next: {{ d.next_available.strftime('%a %d %b, %I:%M %p') }}{% else %}No free slots{% endif %}</li>
+            </ul>
+            <div class="mt-auto d-flex justify-content-between align-items-center">
+                <span class="fw-bold fs-5">{{ d.consultation_fee|inr }}</span>
+                <a class="btn btn-primary btn-sm" href="{{ url_for('main.doctor_profile', doctor_id=d.id) }}">Book now</a>
+            </div>
+        </div>
+    </div>
+{%- endmacro %}
+
+{% macro empty(icon, text, link=None, link_text=None) -%}
+    <div class="empty-state"><i class="bi bi-{{ icon }}"></i>{{ text }}
+        {% if link %}<div class="mt-3"><a class="btn btn-primary btn-sm" href="{{ link }}">{{ link_text }}</a></div>{% endif %}
+    </div>
+{%- endmacro %}
+
+{# A one-series chart card with a Chart/Table toggle (accessible data view) #}
+{% macro chart_card(id, title, kind, labels, values, fmt='count', series='Value', subtitle=None) -%}
+    <div class="card h-100" id="{{ id }}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>{{ title }}{% if subtitle %}<div class="small text-muted fw-normal">{{ subtitle }}</div>{% endif %}</div>
+            <button class="btn btn-sm btn-outline-secondary no-print" type="button" data-view-toggle="{{ id }}"><i class="bi bi-table"></i> Table</button>
+        </div>
+        <div class="card-body">
+            {% if values %}
+            <div class="chart-box">
+                <canvas data-chart="{{ kind }}" data-labels='{{ labels|tojson }}' data-values='{{ values|tojson }}'
+                        data-format="{{ fmt }}" data-series="{{ series }}" role="img" aria-label="{{ title }}"></canvas>
+            </div>
+            <div class="chart-table d-none" style="max-height: 280px; overflow-y: auto;">
+                <table class="table table-sm">
+                    <thead><tr><th>Label</th><th class="text-end">{{ series }}</th></tr></thead>
+                    <tbody>
+                    {% for l in labels %}<tr><td>{{ l }}</td><td class="text-end">{{ values[loop.index0]|inr if fmt == 'inr' else values[loop.index0] }}</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('bar-chart', 'No data for this period yet.') }}{% endif %}
+        </div>
+    </div>
+{%- endmacro %}

@@ -1,0 +1,72 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import visit_badge, empty %}
+{% block title %}Time Slots{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">Manage time slots</h1>
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-plus-circle"></i> Generate slots</div>
+            <div class="card-body">
+                <form method="post" class="row g-3">
+                    {{ csrf_field() }}
+                    <div class="col-7"><label class="form-label small" for="slot_date">Start date</label>
+                        <input type="date" class="form-control" id="slot_date" name="slot_date" min="{{ today }}" value="{{ today }}" required></div>
+                    <div class="col-5"><label class="form-label small" for="days">For days</label>
+                        <input type="number" class="form-control" id="days" name="days" min="1" max="30" value="5" required></div>
+                    <div class="col-6"><label class="form-label small" for="start_time">From</label>
+                        <input type="time" class="form-control" id="start_time" name="start_time" value="09:00" required></div>
+                    <div class="col-6"><label class="form-label small" for="end_time">To</label>
+                        <input type="time" class="form-control" id="end_time" name="end_time" value="13:00" required></div>
+                    <div class="col-12"><label class="form-label small" for="duration">Slot length</label>
+                        <select class="form-select" id="duration" name="duration">
+                            {% for m in [10, 15, 20, 30, 45, 60] %}<option value="{{ m }}" {{ 'selected' if m == 30 }}>{{ m }} minutes</option>{% endfor %}
+                        </select></div>
+                    <div class="col-12 form-check ms-2">
+                        <input class="form-check-input" type="checkbox" id="skip_sundays" name="skip_sundays" checked>
+                        <label class="form-check-label small" for="skip_sundays">Skip Sundays</label>
+                    </div>
+                    <div class="col-12"><button class="btn btn-primary w-100"><i class="bi bi-magic"></i> Generate</button>
+                        <div class="form-text">Leave days, past times and overlapping slots are skipped automatically.</div></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>Upcoming slots <span class="badge text-bg-light">{{ slots|length }}</span></span>
+                <form class="d-flex gap-2" method="get">
+                    <input type="date" class="form-control form-control-sm" name="date" value="{{ on }}" min="{{ today }}" aria-label="Filter by date">
+                    <button class="btn btn-sm btn-outline-primary">Filter</button>
+                    {% if on %}<a class="btn btn-sm btn-light border" href="{{ url_for('doctor.slots') }}">All</a>{% endif %}
+                </form>
+            </div>
+            {% if slots %}
+            <div class="table-responsive" style="max-height: 620px;">
+                <table class="table table-sm align-middle">
+                    <thead class="sticky-top"><tr><th>Date</th><th>Time</th><th>Status</th><th>Patient</th><th></th></tr></thead>
+                    <tbody>
+                    {% for s in slots %}
+                    <tr>
+                        <td class="text-nowrap">{{ s.slot_date|d('%a, %d %b') }}</td>
+                        <td class="text-nowrap">{{ s.start_time|hm }} &ndash; {{ s.end_time|hm }}</td>
+                        <td>{% if s.is_booked %}<span class="badge text-bg-primary"><i class="bi bi-lock"></i> Booked</span>
+                            {% else %}<span class="badge text-bg-success"><i class="bi bi-unlock"></i> Free</span>{% endif %}</td>
+                        <td>{{ s.patient_name or '' }} {{ visit_badge(s.visit_type) if s.visit_type }}</td>
+                        <td class="text-end">
+                            {% if not s.is_booked %}
+                            <form method="post" action="{{ url_for('doctor.delete_slot', slot_id=s.id) }}" data-confirm="Delete this slot?">
+                                {{ csrf_field() }}<button class="btn btn-sm btn-link text-danger" aria-label="Delete slot"><i class="bi bi-trash"></i></button></form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('clock', 'No upcoming slots. Generate some with the form.') }}{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

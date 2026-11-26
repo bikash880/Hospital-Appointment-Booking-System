@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Payment{% endblock %}
+{% block content %}
+<div class="pay-card">
+    <div class="card overflow-hidden">
+        <div class="p-4 text-white" style="background: linear-gradient(135deg, var(--brand), var(--accent));">
+            <div class="small opacity-75">Appointment MB-{{ '%06d'|format(a.id) }}</div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div><div class="fw-semibold">{{ a.doctor_name }}</div>
+                    <div class="small opacity-75">{{ a.slot_date|d('%a, %d %b %Y') }} &middot; {{ a.start_time|hm }} &middot; {{ 'Video' if a.visit_type == 'video' else 'In-clinic' }}</div></div>
+                <div class="fs-2 fw-bold">{{ a.amount|inr }}</div>
+            </div>
+        </div>
+        <div class="card-body p-4">
+        {% if order %}
+            {# ---------------- Razorpay (test mode) ---------------- #}
+            <p class="text-muted">You'll be redirected to Razorpay's secure checkout. In test mode use card
+                <code>4111 1111 1111 1111</code>, any future expiry and any CVV, or UPI <code>success@razorpay</code>.</p>
+            <button id="rzp-button" class="btn btn-primary btn-lg w-100"><i class="bi bi-lock"></i> Pay {{ a.amount|inr }} securely</button>
+            <form id="rzp-form" method="post" action="{{ url_for('payment.verify', appt_id=a.id) }}" class="d-none">
+                {{ csrf_field() }}
+                <input name="razorpay_order_id"><input name="razorpay_payment_id"><input name="razorpay_signature">
+            </form>
+        {% else %}
+            {# ---------------- Built-in demo gateway ---------------- #}
+            <div class="test-hint p-3 mb-3">
+                <strong><i class="bi bi-cone-striped"></i> Test mode</strong> &ndash; no real money is charged.<br>
+                Success: card <code>4111 1111 1111 1111</code> or UPI <code>success@razorpay</code><br>
+                Failure: card <code>4000 0000 0000 0002</code> or UPI <code>failure@razorpay</code>
+            </div>
+            <ul class="nav nav-pills nav-fill mb-3 gap-2" role="tablist">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#pm-card" type="button"><i class="bi bi-credit-card"></i> Card</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pm-upi" type="button"><i class="bi bi-phone"></i> UPI</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#pm-nb" type="button"><i class="bi bi-bank"></i> Net banking</button></li>
+            </ul>
+            <div class="tab-content">
+                <form class="tab-pane fade show active" id="pm-card" method="post" action="{{ url_for('payment.demo_pay', appt_id=a.id) }}">
+                    {{ csrf_field() }}<input type="hidden" name="method" value="card">
+                    <label class="form-label small" for="card-number">Card number</label>
+                    <input class="form-control mb-2" id="card-number" name="card_number" inputmode="numeric" placeholder="4111 1111 1111 1111" required autocomplete="off">
+                    <div class="row g-2 mb-3">
+                        <div class="col-6"><input class="form-control" placeholder="MM/YY" maxlength="5" required aria-label="Expiry"></div>
+                        <div class="col-6"><input class="form-control" placeholder="CVV" maxlength="4" inputmode="numeric" required aria-label="CVV" type="password" autocomplete="off"></div>
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100"><i class="bi bi-lock"></i> Pay {{ a.amount|inr }}</button>
+                </form>
+                <form class="tab-pane fade" id="pm-upi" method="post" action="{{ url_for('payment.demo_pay', appt_id=a.id) }}">
+                    {{ csrf_field() }}<input type="hidden" name="method" value="upi">
+                    <label class="form-label small" for="upi">UPI ID</label>
+                    <input class="form-control mb-3" id="upi" name="upi_id" placeholder="success@razorpay" required>
+                    <button class="btn btn-primary btn-lg w-100"><i class="bi bi-lock"></i> Pay {{ a.amount|inr }}</button>
+                </form>
+                <form class="tab-pane fade" id="pm-nb" method="post" action="{{ url_for('payment.demo_pay', appt_id=a.id) }}">
+                    {{ csrf_field() }}<input type="hidden" name="method" value="netbanking">
+                    <select class="form-select mb-3" aria-label="Bank"><option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option></select>
+                    <button class="btn btn-primary btn-lg w-100"><i class="bi bi-lock"></i> Pay {{ a.amount|inr }}</button>
+                </form>
+            </div>
+        {% endif %}
+            <div class="d-flex justify-content-between mt-4 small">
+                <a href="{{ url_for('patient.appointments') }}">Pay later</a>
+                <span class="text-muted"><i class="bi bi-shield-lock"></i> 256-bit secure</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if order %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    // Razorpay checkout popup; on success we post the IDs + signature to the server for verification
+    document.getElementById("rzp-button").addEventListener("click", function (e) {
+        e.preventDefault();
+        var rzp = new Razorpay({
+            key: {{ key_id|tojson }},
+            amount: {{ order.amount|tojson }},
+            currency: "INR",
+            name: {{ cfg.HOSPITAL_NAME|tojson }},
+            description: "Consultation with " + {{ a.doctor_name|tojson }},
+            order_id: {{ order.id|tojson }},
+            prefill: { name: {{ a.patient_name|tojson }}, email: {{ a.email|tojson }}, contact: {{ (a.phone or '')|tojson }} },
+            theme: { color: "#0b6bcb" },
+            handler: function (resp) {
+                var f = document.getElementById("rzp-form");
+                f.razorpay_order_id.value = resp.razorpay_order_id;
+                f.razorpay_payment_id.value = resp.razorpay_payment_id;
+                f.razorpay_signature.value = resp.razorpay_signature;
+                f.submit();
+            }
+        });
+        rzp.on("payment.failed", function (r) { alert("Payment failed: " + r.error.description); });
+        rzp.open();
+    });
+</script>
+{% endif %}
+{% endblock %}

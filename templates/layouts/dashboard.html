@@ -1,0 +1,55 @@
+{# Dashboard layout: role-specific sidebar + page content.
+   Child templates set {% block page %} instead of {% block content %}. #}
+{% extends "base.html" %}
+{% set ep = request.endpoint or '' %}
+{% set menus = {
+    'patient': [
+        ('patient.dashboard', 'speedometer2', 'Dashboard'),
+        ('main.doctors', 'search-heart', 'Find doctors'),
+        ('patient.appointments', 'calendar2-week', 'My appointments'),
+        ('patient.profile', 'person-vcard', 'Profile & history'),
+        ('main.notifications', 'bell', 'Notifications'),
+    ],
+    'doctor': [
+        ('doctor.dashboard', 'speedometer2', 'Dashboard'),
+        ('doctor.appointments', 'calendar2-week', 'Appointments'),
+        ('doctor.slots', 'clock-history', 'Time slots'),
+        ('doctor.leaves', 'calendar-x', 'Leave days'),
+        ('doctor.patients', 'people', 'My patients'),
+        ('doctor.earnings', 'wallet2', 'Earnings'),
+        ('doctor.profile', 'person-vcard', 'Profile'),
+        ('main.notifications', 'bell', 'Notifications'),
+    ],
+    'admin': [
+        ('admin.dashboard', 'speedometer2', 'Dashboard'),
+        ('admin.appointments', 'calendar2-week', 'Appointments'),
+        ('admin.doctors', 'person-badge', 'Doctors'),
+        ('admin.departments', 'building', 'Departments'),
+        ('admin.patients', 'people', 'Patients'),
+        ('admin.payments', 'credit-card', 'Payments'),
+        ('admin.reviews', 'star-half', 'Reviews'),
+        ('admin.announcements', 'megaphone', 'Announcements'),
+        ('admin.blog', 'journal-text', 'Health blog'),
+        ('admin.messages', 'envelope', 'Messages'),
+        ('admin.reports', 'file-earmark-bar-graph', 'Reports'),
+    ],
+} %}
+{% block content %}
+<div class="row g-4">
+    <aside class="col-lg-3 col-xl-2 no-print">
+        <nav class="dash-sidebar p-2">
+            <div class="px-2 py-2 small text-uppercase text-muted fw-semibold">{{ session.role }} panel</div>
+            <ul class="nav flex-column gap-1">
+            {% for endpoint, icon, label in menus.get(session.role, []) %}
+                {# active for the page itself and its sub-pages, e.g. admin.blog -> admin.blog_form #}
+                {% set active = ep == endpoint or (ep.startswith(endpoint) and not endpoint.endswith('dashboard')) %}
+                <li><a class="nav-link {{ 'active' if active }}" href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}"></i>{{ label }}</a></li>
+            {% endfor %}
+            </ul>
+        </nav>
+    </aside>
+    <section class="col-lg-9 col-xl-10">
+        {% block page %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

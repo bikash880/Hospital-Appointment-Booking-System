@@ -1,0 +1,33 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Patients{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 page-title mb-0">Patients <span class="badge text-bg-light">{{ patients|length }}</span></h1>
+    <form class="d-flex gap-2" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Name, email or phone" aria-label="Search patients">
+        <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button></form>
+</div>
+<div class="card">
+    {% if patients %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Patient</th><th>Contact</th><th>Verified</th><th>Appointments</th><th>Total paid</th><th>Joined</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for p in patients %}
+            <tr class="{{ 'opacity-50' if not p.is_active }}">
+                <td><div class="d-flex align-items-center gap-2"><span class="avatar-sm">{{ p.name[:1] }}</span><span class="fw-semibold">{{ p.name }}</span></div></td>
+                <td class="small">{{ p.email }}<br>{{ p.phone }}</td>
+                <td>{% if p.email_verified %}<i class="bi bi-patch-check-fill text-success" title="Verified"></i>{% else %}<i class="bi bi-hourglass text-warning" title="Pending"></i>{% endif %}</td>
+                <td>{{ p.appts }}</td>
+                <td>{{ p.spent|inr }}</td>
+                <td class="small">{{ p.created_at|d }}</td>
+                <td>{% if p.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Blocked</span>{% endif %}</td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.patient_detail', patient_id=p.id) }}">View</a></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('people', 'No patients found.') }}{% endif %}
+</div>
+{% endblock %}

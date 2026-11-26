@@ -1,0 +1,54 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}Prescription{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 page-title mb-0">{{ 'Edit' if rx else 'Write' }} prescription</h1>
+    <a href="{{ url_for('doctor.patient_history', patient_id=a.patient_id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-clock-history"></i> Patient history</a>
+</div>
+<div class="card mb-3">
+    <div class="card-body d-flex flex-wrap gap-4 small">
+        <div><span class="text-muted">Patient</span><div class="fw-semibold">{{ a.patient_name }}</div></div>
+        <div><span class="text-muted">Visit</span><div class="fw-semibold">{{ a.slot_date|d }} &middot; {{ a.start_time|hm }}</div></div>
+        <div><span class="text-muted">Type</span><div class="fw-semibold">{{ 'Video' if a.visit_type == 'video' else 'In-clinic' }}</div></div>
+        <div><span class="text-muted">Reason</span><div class="fw-semibold">{{ a.reason or '—' }}</div></div>
+    </div>
+</div>
+<form method="post" class="card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="mb-3"><label class="form-label fw-semibold" for="diagnosis">Diagnosis</label>
+            <input class="form-control" id="diagnosis" name="diagnosis" value="{{ form.get('diagnosis', '') }}" required minlength="3" maxlength="255"></div>
+        <label class="form-label fw-semibold">Medicines</label>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th><th></th></tr></thead>
+                <tbody id="med-rows">
+                {% for m in meds %}
+                <tr>
+                    <td><input class="form-control form-control-sm" name="medicine[]" value="{{ m[0] }}" placeholder="Paracetamol" aria-label="Medicine"></td>
+                    <td><input class="form-control form-control-sm" name="dosage[]" value="{{ m[1] or '' }}" placeholder="650 mg" aria-label="Dosage"></td>
+                    <td><input class="form-control form-control-sm" name="frequency[]" value="{{ m[2] or '' }}" placeholder="1-0-1" aria-label="Frequency" list="freq"></td>
+                    <td><input class="form-control form-control-sm" name="duration[]" value="{{ m[3] or '' }}" placeholder="5 days" aria-label="Duration"></td>
+                    <td><input class="form-control form-control-sm" name="instructions[]" value="{{ m[4] or '' }}" placeholder="After food" aria-label="Instructions" list="instr"></td>
+                    <td><button type="button" class="btn btn-sm btn-link text-danger" data-remove-row aria-label="Remove row"><i class="bi bi-x-circle"></i></button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <datalist id="freq"><option value="1-0-1"><option value="1-1-1"><option value="1-0-0"><option value="0-0-1"><option value="SOS"></datalist>
+        <datalist id="instr"><option value="After food"><option value="Before food"><option value="At bedtime"><option value="With water"></datalist>
+        <button type="button" class="btn btn-sm btn-outline-primary mb-3" id="add-med"><i class="bi bi-plus"></i> Add medicine</button>
+        <div class="row g-3">
+            <div class="col-md-8"><label class="form-label fw-semibold" for="advice">Advice</label>
+                <textarea class="form-control" id="advice" name="advice" rows="3" placeholder="Diet, rest, tests to be done…">{{ form.get('advice', '') or '' }}</textarea></div>
+            <div class="col-md-4"><label class="form-label fw-semibold" for="follow_up_date">Follow-up date</label>
+                <input type="date" class="form-control" id="follow_up_date" name="follow_up_date" value="{{ form.get('follow_up_date', '') or '' }}"></div>
+        </div>
+    </div>
+    <div class="card-footer bg-transparent d-flex gap-2">
+        <button class="btn btn-primary"><i class="bi bi-save"></i> Save &amp; complete visit</button>
+        <a class="btn btn-light border" href="{{ url_for('doctor.appointments') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

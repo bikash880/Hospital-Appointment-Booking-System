@@ -1,0 +1,31 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}{{ 'Edit' if post else 'New' }} Post{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">{{ 'Edit post' if post else 'New blog post' }}</h1>
+<form method="post" class="card">
+    {{ csrf_field() }}
+    <div class="card-body row g-3">
+        <div class="col-md-8"><label class="form-label" for="title">Title</label>
+            <input class="form-control" id="title" name="title" value="{{ form.get('title', '') }}" required minlength="5" maxlength="180"></div>
+        <div class="col-md-4"><label class="form-label" for="category">Category</label>
+            <input class="form-control" id="category" name="category" value="{{ form.get('category', '') }}" required maxlength="60" list="cats">
+            <datalist id="cats">{% for c in ['Cardiology', 'Pediatrics', 'Neurology', 'Dermatology', 'Orthopedics', 'General Medicine', 'Nutrition', 'Wellness'] %}<option value="{{ c }}">{% endfor %}</datalist></div>
+        <div class="col-12"><label class="form-label" for="summary">Summary</label>
+            <input class="form-control" id="summary" name="summary" value="{{ form.get('summary', '') }}" required minlength="10" maxlength="300"></div>
+        <div class="col-12"><label class="form-label" for="content">Content</label>
+            <textarea class="form-control" id="content" name="content" rows="12" required minlength="50">{{ form.get('content', '') }}</textarea>
+            <div class="form-text">Plain text. Leave a blank line between paragraphs.</div></div>
+        <div class="col-md-4"><label class="form-label" for="icon">Cover icon</label>
+            <select class="form-select" id="icon" name="icon">{% for i in icons + ['journal-medical'] %}<option {{ 'selected' if form.get('icon') == i }}>{{ i }}</option>{% endfor %}</select></div>
+        <div class="col-md-4"><label class="form-label" for="author_id">Author</label>
+            <select class="form-select" id="author_id" name="author_id"><option value="">Editorial team</option>
+                {% for a in authors %}<option value="{{ a.id }}" {{ 'selected' if form.get('author_id')|string == a.id|string }}>{{ a.name }}</option>{% endfor %}</select></div>
+        <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" id="published" name="published" {{ 'checked' if form.get('published') }}>
+            <label class="form-check-label" for="published">Published</label></div></div>
+    </div>
+    <div class="card-footer bg-transparent d-flex gap-2">
+        <button class="btn btn-primary">Save post</button><a class="btn btn-light border" href="{{ url_for('admin.blog') }}">Cancel</a>
+    </div>
+</form>
+{% endblock %}

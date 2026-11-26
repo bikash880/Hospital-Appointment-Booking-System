@@ -1,0 +1,42 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, pay_badge, empty %}
+{% block title %}Payments{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-3">Payments</h1>
+<form class="card p-3 mb-3" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-3"><label class="form-label small" for="start">From</label><input type="date" class="form-control" id="start" name="start" value="{{ start }}"></div>
+        <div class="col-6 col-md-3"><label class="form-label small" for="end">To</label><input type="date" class="form-control" id="end" name="end" value="{{ end }}"></div>
+        <div class="col-6 col-md-2"><label class="form-label small" for="status">Status</label><select class="form-select" id="status" name="status"><option value="">All</option>
+            {% for s in ['paid', 'refunded', 'failed', 'created'] %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-6 col-md-2"><label class="form-label small" for="method">Method</label><select class="form-select" id="method" name="method"><option value="">All</option>
+            {% for s in ['razorpay', 'demo', 'cash'] %}<option value="{{ s }}" {{ 'selected' if f.method == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-md-2 d-grid"><button class="btn btn-primary">Apply</button></div>
+    </div>
+</form>
+<div class="row g-3 mb-3">
+    <div class="col-md-4">{{ stat_card('Collected', totals.paid|inr, 'cash-coin', 'success') }}</div>
+    <div class="col-md-4">{{ stat_card('Refunded', totals.refunded|inr, 'arrow-counterclockwise', 'info') }}</div>
+    <div class="col-md-4">{{ stat_card('Transactions', totals.count, 'receipt', 'primary') }}</div>
+</div>
+<div class="card">
+    {% if payments %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead><tr><th>Date</th><th>Appointment</th><th>Patient</th><th>Doctor</th><th>Method</th><th>Payment ID</th><th>Status</th><th class="text-end">Amount</th><th></th></tr></thead>
+            <tbody>
+            {% for p in payments %}
+            <tr><td class="text-nowrap small">{{ p.created_at.strftime('%d %b %Y %H:%M') }}</td><td>MB-{{ '%06d'|format(p.appointment_id) }}</td>
+                <td>{{ p.patient_name }}</td><td>{{ p.doctor_name }}</td><td class="text-capitalize">{{ p.method }}</td>
+                <td class="small"><code>{{ p.gateway_payment_id or '—' }}</code></td><td>{{ pay_badge(p.status) }}</td>
+                <td class="text-end fw-semibold">{{ p.amount|inr }}</td>
+                <td class="text-end">{% if p.status == 'paid' %}
+                    <form method="post" action="{{ url_for('admin.refund_payment', pay_id=p.id) }}" data-confirm="Refund {{ p.amount|inr }} to {{ p.patient_name }}?">
+                        {{ csrf_field() }}<button class="btn btn-sm btn-outline-danger">Refund</button></form>{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('credit-card', 'No payments in this period.') }}{% endif %}
+</div>
+{% endblock %}

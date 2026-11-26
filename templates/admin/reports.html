@@ -1,0 +1,45 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card %}
+{% block title %}Reports{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div><h1 class="h3 page-title mb-0">Reports</h1><p class="text-muted mb-0">{{ start|d }} &ndash; {{ end|d }}</p></div>
+    <div class="d-flex gap-2 no-print">
+        <a class="btn btn-success" href="{{ url_for('admin.export_report', fmt='xlsx', start=start, end=end) }}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+        <a class="btn btn-danger" href="{{ url_for('admin.export_report', fmt='pdf', start=start, end=end) }}"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+        <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i></button>
+    </div>
+</div>
+<form class="card p-3 mb-4 no-print" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-6 col-md-4"><label class="form-label small" for="start">From</label><input type="date" class="form-control" id="start" name="start" value="{{ start }}"></div>
+        <div class="col-6 col-md-4"><label class="form-label small" for="end">To</label><input type="date" class="form-control" id="end" name="end" value="{{ end }}"></div>
+        <div class="col-md-4 d-grid"><button class="btn btn-primary">Generate report</button></div>
+    </div>
+</form>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl">{{ stat_card('Appointments', summary.total, 'calendar2-week', 'primary') }}</div>
+    <div class="col-6 col-xl">{{ stat_card('Completed', summary.completed, 'check2-circle', 'success') }}</div>
+    <div class="col-6 col-xl">{{ stat_card('Booked', summary.booked, 'calendar-check', 'info') }}</div>
+    <div class="col-6 col-xl">{{ stat_card('Cancelled', summary.cancelled, 'x-circle', 'secondary') }}</div>
+    <div class="col-12 col-xl">{{ stat_card('Revenue', summary.revenue|inr, 'currency-rupee', 'warning', summary.video ~ ' video visits') }}</div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="card h-100"><div class="card-header">By department</div>
+            <div class="table-responsive"><table class="table table-sm">
+                <thead><tr><th>Department</th><th class="text-end">Total</th><th class="text-end">Done</th><th class="text-end">Cancelled</th><th class="text-end">Revenue</th></tr></thead>
+                <tbody>{% for r in by_department %}<tr><td>{{ r.name }}</td><td class="text-end fw-semibold">{{ r.total }}</td>
+                    <td class="text-end">{{ r.completed }}</td><td class="text-end">{{ r.cancelled }}</td><td class="text-end">{{ r.revenue|inr }}</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+    <div class="col-xl-7">
+        <div class="card h-100"><div class="card-header">By doctor</div>
+            <div class="table-responsive"><table class="table table-sm">
+                <thead><tr><th>Doctor</th><th>Department</th><th class="text-end">Total</th><th class="text-end">Done</th><th class="text-end">Rating</th><th class="text-end">Revenue</th></tr></thead>
+                <tbody>{% for r in by_doctor %}<tr><td>{{ r.name }}</td><td class="small">{{ r.department }}</td><td class="text-end fw-semibold">{{ r.total }}</td>
+                    <td class="text-end">{{ r.completed }}</td><td class="text-end">{{ '%.1f'|format(r.rating|float) if r.rating else '—' }}</td><td class="text-end">{{ r.revenue|inr }}</td></tr>{% endfor %}</tbody>
+            </table></div></div>
+    </div>
+</div>
+{% endblock %}

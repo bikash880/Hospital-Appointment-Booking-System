@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+    <div class="card p-4 p-md-5 reveal">
+        <div class="text-center mb-4">
+            <span class="brand-mark mb-3" style="width: 56px; height: 56px; font-size: 1.6rem;"><i class="bi bi-person-lock"></i></span>
+            <h1 class="h3">Welcome back</h1>
+            <p class="text-muted small mb-0">Patients, doctors and admin sign in here.</p>
+        </div>
+        <form method="post" novalidate>
+            {{ csrf_field() }}
+            <div class="form-floating mb-3">
+                <input type="email" class="form-control" id="email" name="email" value="{{ email }}" placeholder="Email" required autofocus autocomplete="username">
+                <label for="email">Email address</label>
+            </div>
+            <div class="input-group mb-2">
+                <div class="form-floating">
+                    <input type="password" class="form-control" id="password" name="password" placeholder="Password" required autocomplete="current-password">
+                    <label for="password">Password</label>
+                </div>
+                <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+            </div>
+            <div class="text-end mb-3"><a class="small" href="{{ url_for('auth.forgot') }}">Forgot password?</a></div>
+            <button class="btn btn-primary btn-lg w-100" type="submit">Login</button>
+        </form>
+        <div class="text-center my-3 small text-muted">&mdash; or &mdash;</div>
+        <a class="btn btn-outline-primary w-100" href="{{ url_for('auth.login_otp') }}"><i class="bi bi-envelope-check"></i> Login with email OTP</a>
+        <p class="text-center mt-4 mb-0 small">New patient? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    </div>
+    {# Demo accounts from database/schema.sql - click "Use" to fill the login form #}
+    {% set demo = {
+        'Admin': ('admin123', [('System Admin', 'admin@hospital.com')]),
+        'Doctors': ('doctor123', [
+            ('Dr. Arjun Mehta', 'arjun@hospital.com'), ('Dr. Neha Kapoor', 'neha@hospital.com'),
+            ('Dr. Priya Sharma', 'priya@hospital.com'), ('Dr. Rahul Verma', 'rahul@hospital.com'),
+            ('Dr. Kavya Reddy', 'kavya@hospital.com'), ('Dr. Ananya Iyer', 'ananya@hospital.com'),
+            ('Dr. Vikram Singh', 'vikram@hospital.com'), ('Dr. Sameer Khan', 'sameer@hospital.com'),
+            ('Dr. Meera Nair', 'meera@hospital.com'), ('Dr. Rohan Das', 'rohan@hospital.com')]),
+        'Patients': ('patient123', [
+            ('Ravi Kumar', 'ravi@example.com'), ('Anita Rao', 'anita@example.com'),
+            ('Suresh Patel', 'suresh@example.com'), ('Fatima Sheikh', 'fatima@example.com'),
+            ('John Mathew', 'john@example.com'), ('Pooja Gupta', 'pooja@example.com')]),
+    } %}
+    <div class="card mt-3 p-3 small">
+        <strong class="mb-2">Demo accounts <span class="text-muted fw-normal">&middot; click <em>Use</em> to fill the form</span></strong>
+        <ul class="nav nav-pills nav-fill mb-2" role="tablist">
+            {% for group in ['Admin', 'Doctors', 'Patients'] %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link py-1 {% if loop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#demo-{{ group|lower }}" type="button" role="tab">
+                    {{ group }} ({{ demo[group][1]|length }})
+                </button>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="tab-content">
+            {% for group in ['Admin', 'Doctors', 'Patients'] %}
+            {% set pw = demo[group][0] %}
+            <div class="tab-pane fade {% if loop.first %}show active{% endif %}" id="demo-{{ group|lower }}" role="tabpanel">
+                <div class="text-muted mb-1">Password for all {{ group|lower }}: <code>{{ pw }}</code></div>
+                <ul class="list-group list-group-flush" style="max-height: 230px; overflow-y: auto;">
+                    {% for name, mail in demo[group][1] %}
+                    <li class="list-group-item d-flex align-items-center justify-content-between px-1 py-1">
+                        <span><span class="fw-semibold">{{ name }}</span><br><span class="text-muted">{{ mail }}</span></span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-demo-email="{{ mail }}" data-demo-pw="{{ pw }}">Use</button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Fill the login form with the chosen demo account
+  document.querySelectorAll("[data-demo-email]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.getElementById("email").value = btn.dataset.demoEmail;
+      document.getElementById("password").value = btn.dataset.demoPw;
+      document.getElementById("email").scrollIntoView({ block: "center" });
+      document.getElementById("password").focus();
+    });
+  });
+</script>
+{% endblock %}

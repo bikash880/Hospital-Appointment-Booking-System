@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import doctor_card, empty %}
+{% block title %}Find a Doctor{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+    <div><div class="eyebrow">Find a doctor</div><h1 class="h2 page-title mb-0">Book an appointment</h1></div>
+    <span class="text-muted">{{ doctors|length }} doctor{{ 's' if doctors|length != 1 }} found</span>
+</div>
+
+<div class="row g-4">
+    {# ---------------- Filters (GET so results can be bookmarked) ---------------- #}
+    <aside class="col-lg-3">
+        <form class="card p-3 position-sticky" style="top: 90px;" method="get" id="filterForm">
+            <h6 class="mb-3"><i class="bi bi-funnel"></i> Filters</h6>
+            <label class="form-label small fw-semibold" for="q">Name or specialty</label>
+            <input class="form-control mb-3" id="q" name="q" value="{{ f.q }}" placeholder="e.g. Cardiologist">
+
+            <label class="form-label small fw-semibold" for="department">Department</label>
+            <select class="form-select mb-3" id="department" name="department">
+                <option value="">All departments</option>
+                {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if f.department == d.id|string }}>{{ d.name }}</option>{% endfor %}
+            </select>
+
+            <label class="form-label small fw-semibold d-flex justify-content-between" for="max_fee">
+                Max fee <span class="text-brand" id="feeOut">{{ ('₹' ~ f.max_fee) if f.max_fee else 'Any' }}</span></label>
+            <input type="range" class="form-range mb-3" id="max_fee" name="max_fee" min="200" max="{{ fee_max }}" step="50"
+                   value="{{ f.max_fee or fee_max }}" oninput="document.getElementById('feeOut').textContent='₹'+this.value">
+
+            <label class="form-label small fw-semibold" for="min_rating">Minimum rating</label>
+            <select class="form-select mb-3" id="min_rating" name="min_rating">
+                <option value="">Any rating</option>
+                {% for r in ['4.5', '4', '3.5', '3'] %}<option value="{{ r }}" {{ 'selected' if f.min_rating == r }}>{{ r }}&#9733; &amp; above</option>{% endfor %}
+            </select>
+
+            <label class="form-label small fw-semibold" for="availability">Availability</label>
+            <select class="form-select mb-2" id="availability" name="availability"
+                    onchange="document.getElementById('dateWrap').classList.toggle('d-none', this.value !== 'date')">
+                <option value="">Any time</option>
+                <option value="today" {{ 'selected' if f.availability == 'today' }}>Available today</option>
+                <option value="week" {{ 'selected' if f.availability == 'week' }}>Next 7 days</option>
+                <option value="date" {{ 'selected' if f.availability == 'date' }}>On a specific date</option>
+            </select>
+            <div id="dateWrap" class="{{ '' if f.availability == 'date' else 'd-none' }} mb-2">
+                <input type="date" class="form-control" name="date" value="{{ f.date }}" aria-label="Date">
+            </div>
+
+            <div class="form-check form-switch my-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="visit" name="visit" value="video" {{ 'checked' if f.visit == 'video' }}>
+                <label class="form-check-label small" for="visit"><i class="bi bi-camera-video"></i> Video consultation only</label>
+            </div>
+
+            <label class="form-label small fw-semibold" for="sort">Sort by</label>
+            <select class="form-select mb-3" id="sort" name="sort">
+                {% for v, t in [('rating', 'Highest rated'), ('available', 'Earliest available'), ('fee_low', 'Fee: low to high'),
+                                ('fee_high', 'Fee: high to low'), ('experience', 'Most experienced')] %}
+                <option value="{{ v }}" {{ 'selected' if f.sort == v }}>{{ t }}</option>{% endfor %}
+            </select>
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary">Apply filters</button>
+                <a class="btn btn-light border" href="{{ url_for('main.doctors') }}">Reset</a>
+            </div>
+        </form>
+    </aside>
+
+    {# ---------------- Results ---------------- #}
+    <div class="col-lg-9">
+        <div class="row g-4">
+            {% for d in doctors %}
+            <div class="col-sm-6 col-xl-4">{{ doctor_card(d) }}</div>
+            {% else %}
+            <div class="col-12"><div class="card">{{ empty('search', 'No doctors match these filters. Try widening your search.', url_for('main.doctors'), 'Clear filters') }}</div></div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

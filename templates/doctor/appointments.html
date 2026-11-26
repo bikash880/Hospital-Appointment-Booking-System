@@ -1,0 +1,53 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, visit_badge, pay_badge, empty %}
+{% block title %}Appointments{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-3">Appointments</h1>
+<form class="card p-3 mb-3" method="get">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3"><label class="form-label small" for="q">Patient</label>
+            <input class="form-control" id="q" name="q" value="{{ f.q }}" placeholder="Name"></div>
+        <div class="col-md-3"><label class="form-label small" for="date">Date</label>
+            <input type="date" class="form-control" id="date" name="date" value="{{ f.date }}"></div>
+        <div class="col-md-2"><label class="form-label small" for="status">Status</label>
+            <select class="form-select" id="status" name="status"><option value="">All</option>
+                {% for s in ['booked', 'completed', 'cancelled'] %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><label class="form-label small" for="visit">Visit</label>
+            <select class="form-select" id="visit" name="visit"><option value="">All</option>
+                <option value="clinic" {{ 'selected' if f.visit == 'clinic' }}>In-clinic</option><option value="video" {{ 'selected' if f.visit == 'video' }}>Video</option></select></div>
+        <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1">Filter</button>
+            <a class="btn btn-light border" href="{{ url_for('doctor.appointments') }}" title="Reset"><i class="bi bi-x-lg"></i></a></div>
+    </div>
+</form>
+<div class="card">
+    {% if appointments %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Date &amp; time</th><th>Patient</th><th>Reason</th><th>Visit / payment</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for a in appointments %}
+            <tr>
+                <td class="text-nowrap">{{ a.slot_date|d }}<div class="small text-muted">{{ a.start_time|hm }}</div></td>
+                <td><a href="{{ url_for('doctor.patient_history', patient_id=a.patient_id) }}">{{ a.patient_name }}</a>
+                    <div class="small text-muted">{{ a.patient_phone }}</div></td>
+                <td class="small text-muted">{{ a.reason or '—' }}</td>
+                <td>{{ visit_badge(a.visit_type) }}<div>{{ pay_badge(a.payment_status) }}</div></td>
+                <td>{{ status_badge(a.status) }}</td>
+                <td class="text-end text-nowrap">
+                    {% if a.status == 'booked' and a.visit_type == 'video' %}
+                    <a class="btn btn-sm btn-success" href="{{ a.video_link }}" target="_blank" rel="noopener" title="Join video"><i class="bi bi-camera-video"></i></a>{% endif %}
+                    {% if a.status != 'cancelled' %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('doctor.prescription', appt_id=a.id) }}" title="{{ 'Edit' if a.prescription_id else 'Write' }} prescription">
+                        <i class="bi bi-file-earmark-{{ 'check' if a.prescription_id else 'plus' }}"></i></a>{% endif %}
+                    {% if a.status == 'booked' %}
+                    <form class="d-inline" method="post" action="{{ url_for('doctor.complete', appt_id=a.id) }}">{{ csrf_field() }}
+                        <button class="btn btn-sm btn-outline-success" title="Mark completed"><i class="bi bi-check2"></i></button></form>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('calendar2-x', 'No appointments match these filters.') }}{% endif %}
+</div>
+{% endblock %}

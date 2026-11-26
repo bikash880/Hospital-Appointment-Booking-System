@@ -1,0 +1,50 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Leave Days{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">Leave days</h1>
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-calendar-x"></i> Mark a leave day</div>
+            <div class="card-body">
+                <form method="post" class="d-grid gap-3">
+                    {{ csrf_field() }}
+                    <div><label class="form-label small" for="leave_date">Date</label>
+                        <input type="date" class="form-control" id="leave_date" name="leave_date" min="{{ today }}" required></div>
+                    <div><label class="form-label small" for="reason">Reason (shown to patients)</label>
+                        <input class="form-control" id="reason" name="reason" maxlength="150" placeholder="e.g. Conference"></div>
+                    <button class="btn btn-primary">Add leave</button>
+                    <p class="form-text mb-0">Free slots on that day are removed and no new slots can be created.
+                        Days with booked appointments must be cleared first.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="card">
+            <div class="card-header">Scheduled leave</div>
+            {% if leaves %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Date</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    {% for l in leaves %}
+                    <tr>
+                        <td>{{ l.leave_date|d('%A, %d %b %Y') }}</td>
+                        <td>{{ l.reason or '—' }}</td>
+                        <td>{% if l.leave_date|string >= today %}<span class="badge text-bg-warning">Upcoming</span>{% else %}<span class="badge text-bg-light">Past</span>{% endif %}</td>
+                        <td class="text-end">
+                            <form method="post" action="{{ url_for('doctor.delete_leave', leave_id=l.id) }}" data-confirm="Remove this leave day?">
+                                {{ csrf_field() }}<button class="btn btn-sm btn-link text-danger" aria-label="Remove"><i class="bi bi-trash"></i></button></form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('sun', 'No leave days scheduled.') }}{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

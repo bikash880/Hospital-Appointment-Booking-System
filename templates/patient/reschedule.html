@@ -1,0 +1,37 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Reschedule{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-3">Reschedule appointment</h1>
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+        <img class="doctor-thumb" src="{{ doctor_photo(a) }}" alt="">
+        <div><div class="fw-semibold">{{ a.doctor_name }}</div>
+            <div class="small text-muted">Currently: <strong>{{ a.slot_date|d('%a, %d %b %Y') }} at {{ a.start_time|hm }}</strong></div>
+            <div class="small text-muted">Your payment and visit type stay the same.</div></div>
+    </div>
+</div>
+<form method="post" class="card">
+    {{ csrf_field() }}
+    <div class="card-header">Choose a new slot</div>
+    <div class="card-body">
+        {% for day, items in slots|groupby('slot_date') %}
+        <div class="mb-3">
+            <div class="fw-semibold small mb-2">{{ day|d('%A, %d %B') }}</div>
+            <div class="d-flex flex-wrap gap-2">
+                {% for s in items %}
+                <input type="radio" class="btn-check" name="slot_id" id="s{{ s.id }}" value="{{ s.id }}" required>
+                <label class="btn btn-outline-success btn-sm slot-btn" for="s{{ s.id }}">{{ s.start_time|hm }}</label>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        {{ empty('calendar-x', 'This doctor has no other free slots in the next 3 weeks.') }}
+        {% endfor %}
+    </div>
+    <div class="card-footer bg-transparent d-flex gap-2">
+        <button class="btn btn-primary" {{ 'disabled' if not slots }}><i class="bi bi-arrow-repeat"></i> Confirm new time</button>
+        <a class="btn btn-light border" href="{{ url_for('patient.appointments') }}">Back</a>
+    </div>
+</form>
+{% endblock %}

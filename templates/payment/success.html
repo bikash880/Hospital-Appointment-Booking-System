@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Payment successful{% endblock %}
+{% block content %}
+<div class="pay-card">
+    <div class="card p-4 p-md-5 text-center reveal">
+        <div class="mx-auto mb-3 d-grid place-items-center rounded-circle bg-success-subtle text-success-emphasis" style="width: 84px; height: 84px; place-items: center;">
+            <i class="bi bi-check-lg" style="font-size: 2.8rem;"></i>
+        </div>
+        <h1 class="h3">Payment successful</h1>
+        <p class="text-muted">Your appointment is confirmed. A receipt has been sent to {{ a.email }}.</p>
+        <table class="table table-sm text-start my-3">
+            <tr><th class="bg-transparent text-muted">Amount</th><td class="fw-semibold">{{ pay.amount|inr }}</td></tr>
+            <tr><th class="bg-transparent text-muted">Payment ID</th><td><code>{{ pay.gateway_payment_id }}</code></td></tr>
+            <tr><th class="bg-transparent text-muted">Doctor</th><td>{{ a.doctor_name }}</td></tr>
+            <tr><th class="bg-transparent text-muted">When</th><td>{{ a.slot_date|d('%a, %d %b %Y') }} at {{ a.start_time|hm }}</td></tr>
+            <tr><th class="bg-transparent text-muted">Visit</th><td>{{ 'Video consultation' if a.visit_type == 'video' else 'In-clinic' }}</td></tr>
+        </table>
+        <div class="d-flex flex-wrap gap-2 justify-content-center">
+            {% if a.visit_type == 'video' %}<a class="btn btn-success" href="{{ a.video_link }}" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> Video link</a>{% endif %}
+            <a class="btn btn-primary" href="{{ url_for('patient.slip', appt_id=a.id) }}"><i class="bi bi-file-earmark-pdf"></i> Download slip</a>
+            <a class="btn btn-light border" href="{{ url_for('patient.appointments') }}">My appointments</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

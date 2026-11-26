@@ -1,0 +1,38 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, pay_badge, visit_badge, empty %}
+{% block title %}{{ patient.name }}{% endblock %}
+{% block page %}
+<a href="{{ url_for('admin.patients') }}" class="small"><i class="bi bi-arrow-left"></i> All patients</a>
+<div class="card my-3">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        {% if user_photo(patient) %}<img class="avatar-lg" src="{{ user_photo(patient) }}" alt="">{% else %}<span class="avatar-lg">{{ patient.name[:1] }}</span>{% endif %}
+        <div class="flex-grow-1">
+            <h1 class="h4 mb-1">{{ patient.name }} {% if not patient.is_active %}<span class="badge text-bg-secondary">Blocked</span>{% endif %}</h1>
+            <div class="small text-muted d-flex flex-wrap gap-3">
+                <span><i class="bi bi-envelope"></i> {{ patient.email }}</span><span><i class="bi bi-telephone"></i> {{ patient.phone }}</span>
+                <span class="text-capitalize"><i class="bi bi-person"></i> {{ patient.gender or '—' }}</span>
+                <span><i class="bi bi-droplet"></i> {{ patient.blood_group or '—' }}</span>
+                <span><i class="bi bi-geo-alt"></i> {{ patient.address or '—' }}</span>
+            </div>
+        </div>
+        <form method="post" action="{{ url_for('admin.toggle_patient', patient_id=patient.id) }}"
+              data-confirm="{{ 'Block' if patient.is_active else 'Unblock' }} this patient account?">
+            {{ csrf_field() }}<button class="btn {{ 'btn-outline-danger' if patient.is_active else 'btn-outline-success' }}">{{ 'Block account' if patient.is_active else 'Unblock account' }}</button></form>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-4"><div class="card h-100"><div class="card-header">Medical history</div><div class="card-body">
+        {% for h in history %}<div class="small {{ 'border-top pt-2 mt-2' if not loop.first }}"><span class="badge text-bg-light text-capitalize">{{ h.entry_type }}</span> <strong>{{ h.title }}</strong> <span class="text-muted">{{ h.notes or '' }}</span></div>
+        {% else %}<p class="text-muted small mb-0">No history added.</p>{% endfor %}
+    </div></div></div>
+    <div class="col-xl-8"><div class="card h-100"><div class="card-header">Appointments ({{ appts|length }})</div>
+        {% if appts %}
+        <div class="table-responsive" style="max-height: 480px;"><table class="table table-sm align-middle">
+            <thead class="sticky-top"><tr><th>Date</th><th>Doctor</th><th>Visit</th><th>Payment</th><th>Status</th></tr></thead>
+            <tbody>{% for a in appts %}<tr><td class="text-nowrap">{{ a.slot_date|d }} {{ a.start_time|hm }}</td><td>{{ a.doctor_name }}</td>
+                <td>{{ visit_badge(a.visit_type) }}</td><td>{{ pay_badge(a.payment_status) }}</td><td>{{ status_badge(a.status) }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% else %}{{ empty('calendar2', 'No appointments yet.') }}{% endif %}
+    </div></div>
+</div>
+{% endblock %}

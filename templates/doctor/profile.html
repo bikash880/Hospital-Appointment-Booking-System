@@ -1,0 +1,47 @@
+{% extends "layouts/dashboard.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">My profile</h1>
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form method="post" enctype="multipart/form-data" class="card">
+            {{ csrf_field() }}
+            <div class="card-header">Public profile</div>
+            <div class="card-body row g-3">
+                <div class="col-12 d-flex align-items-center gap-3">
+                    <img class="doctor-thumb" style="width: 88px; height: 88px;" src="{{ doctor_photo(doc) }}" alt="Profile photo">
+                    <div><label class="form-label small mb-1" for="photo">Photo (PNG/JPG, max 2 MB)</label>
+                        <input class="form-control form-control-sm" type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp"></div>
+                </div>
+                <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" value="{{ doc.name }}" disabled></div>
+                <div class="col-md-6"><label class="form-label">Specialization</label><input class="form-control" value="{{ doc.specialization }}" disabled>
+                    <div class="form-text">Name, department, fee and qualification are managed by the admin.</div></div>
+                <div class="col-md-6"><label class="form-label" for="phone">Phone</label>
+                    <input class="form-control" id="phone" name="phone" value="{{ doc.phone }}" pattern="\d{10}" maxlength="10" required></div>
+                <div class="col-md-6"><label class="form-label" for="languages">Languages</label>
+                    <input class="form-control" id="languages" name="languages" value="{{ doc.languages or '' }}" maxlength="120"></div>
+                <div class="col-12"><label class="form-label" for="bio">About me</label>
+                    <textarea class="form-control" id="bio" name="bio" rows="4" maxlength="2000">{{ doc.bio or '' }}</textarea></div>
+                <div class="col-12 form-check form-switch ms-2">
+                    <input class="form-check-input" type="checkbox" role="switch" id="video_consult" name="video_consult" {{ 'checked' if doc.video_consult }}>
+                    <label class="form-check-label" for="video_consult">Offer video consultations</label>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent"><button class="btn btn-primary">Save profile</button>
+                <a class="btn btn-link" href="{{ url_for('main.doctor_profile', doctor_id=doc.id) }}" target="_blank">View public page <i class="bi bi-box-arrow-up-right"></i></a></div>
+        </form>
+    </div>
+    <div class="col-xl-4">
+        <form method="post" class="card">
+            {{ csrf_field() }}<input type="hidden" name="action" value="password">
+            <div class="card-header">Change password</div>
+            <div class="card-body d-grid gap-2">
+                <input type="password" class="form-control" name="current_password" placeholder="Current password" required aria-label="Current password" autocomplete="current-password">
+                <input type="password" class="form-control" name="new_password" placeholder="New password" minlength="8" required aria-label="New password" autocomplete="new-password">
+                <input type="password" class="form-control" name="confirm" placeholder="Confirm new password" minlength="8" required aria-label="Confirm" autocomplete="new-password">
+                <button class="btn btn-outline-primary">Update password</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

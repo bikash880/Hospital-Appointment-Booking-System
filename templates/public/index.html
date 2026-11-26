@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% from "_macros.html" import doctor_card, star_row %}
+{% block title %}Book Doctor Appointments Online{% endblock %}
+{% block body %}
+
+{# ---------------- Announcement strip ---------------- #}
+{% for a in announcements[:1] %}
+<div class="announce-bar py-2 text-center small">
+    <i class="bi bi-megaphone-fill me-1"></i><strong>{{ a.title }}:</strong> {{ a.body }}
+</div>
+{% endfor %}
+
+{# ================================ HERO ================================ #}
+<section class="hero py-5">
+    <div class="container py-lg-4">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6 reveal">
+                <span class="badge rounded-pill bg-brand-soft text-brand px-3 py-2 mb-3"><i class="bi bi-shield-check"></i> Trusted by {{ stats.patients }}+ patients</span>
+                <h1 class="display-5 mb-3">Your health, <span class="hl">our priority.</span><br>Book a specialist in seconds.</h1>
+                <p class="lead text-muted mb-4">Find the right doctor, see live availability, choose an in-clinic or video visit
+                    and pay securely &mdash; all in one place.</p>
+
+                {# Hero search goes straight to the filtered doctor list #}
+                <form class="hero-search mb-4" action="{{ url_for('main.doctors') }}">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-5">
+                            <div class="input-group"><span class="input-group-text bg-transparent border-0"><i class="bi bi-search"></i></span>
+                                <input class="form-control" name="q" placeholder="Doctor or specialty" aria-label="Doctor or specialty"></div>
+                        </div>
+                        <div class="col-md-4 border-start-md">
+                            <select class="form-select" name="department" aria-label="Department">
+                                <option value="">All departments</option>
+                                {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-grid"><button class="btn btn-primary btn-lg py-2">Search</button></div>
+                    </div>
+                </form>
+                <div class="d-flex flex-wrap gap-3">
+                    <a class="btn btn-outline-primary" href="{{ url_for('main.doctors', visit='video') }}"><i class="bi bi-camera-video"></i> Video consultation</a>
+                    <a class="btn btn-link text-danger" href="#" data-bs-toggle="modal" data-bs-target="#emergencyModal"><i class="bi bi-telephone-plus"></i> Emergency? Call now</a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center reveal d2">
+                <div class="hero-art-wrap">
+                    <img class="hero-art" src="{{ url_for('static', filename='img/hero.svg') }}" alt="Doctor with an online appointment calendar">
+                    <div class="hero-badge b1"><i class="bi bi-calendar2-check text-success"></i><div class="text-start"><strong>Instant booking</strong><br><span class="text-muted small">No queues</span></div></div>
+                    <div class="hero-badge b2"><i class="bi bi-star-fill text-warning"></i><div class="text-start"><strong>{{ stats.avg_rating or '5.0' }} / 5 rating</strong><br><span class="text-muted small">from patients</span></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ================================ STATS ================================ #}
+<section class="py-4 section-alt border-bottom">
+    <div class="container">
+        <div class="row text-center g-3">
+            <div class="col-6 col-md-3"><div class="counter" data-count="{{ stats.doctors }}" data-suffix="+">0</div><div class="text-muted">Expert doctors</div></div>
+            <div class="col-6 col-md-3"><div class="counter" data-count="{{ stats.departments }}">0</div><div class="text-muted">Departments</div></div>
+            <div class="col-6 col-md-3"><div class="counter" data-count="{{ stats.patients }}" data-suffix="+">0</div><div class="text-muted">Registered patients</div></div>
+            <div class="col-6 col-md-3"><div class="counter" data-count="{{ stats.consultations }}" data-suffix="+">0</div><div class="text-muted">Consultations done</div></div>
+        </div>
+    </div>
+</section>
+
+{# ================================ ABOUT ================================ #}
+<section class="section" id="about">
+    <div class="container">
+        <div class="row align-items-center g-4 g-lg-5">
+            <div class="col-lg-6 reveal">
+                <div class="about-collage">
+                    <div class="tile t1"><i class="bi bi-hospital"></i></div>
+                    <div class="tile t2"><i class="bi bi-heart-pulse"></i></div>
+                    <div class="tile t3"><div class="counter fs-3">24&times;7</div><div class="small text-muted">Emergency care</div></div>
+                </div>
+            </div>
+            <div class="col-lg-6 reveal d2">
+                <div class="eyebrow mb-2">About us</div>
+                <h2 class="section-title mb-3">Modern healthcare, built around you</h2>
+                <p class="text-muted">{{ cfg.HOSPITAL_NAME }} brings experienced specialists, modern diagnostics and a
+                    fully digital patient journey together. From booking to prescription, everything happens in one secure portal.</p>
+                <div class="row g-3 mt-2">
+                    {% for icon, title, text in [
+                        ('calendar-check', 'Easy online booking', 'Real-time slots, no double booking.'),
+                        ('camera-video', 'Video consultations', 'See a doctor from home.'),
+                        ('file-earmark-medical', 'Digital prescriptions', 'Download anytime as PDF.'),
+                        ('shield-lock', 'Secure & private', 'Encrypted, role-based access.')] %}
+                    <div class="col-sm-6 d-flex gap-3">
+                        <span class="feature-icon"><i class="bi bi-{{ icon }}"></i></span>
+                        <div><h6 class="mb-1">{{ title }}</h6><p class="small text-muted mb-0">{{ text }}</p></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ============================== DEPARTMENTS ============================== #}
+<section class="section section-alt" id="departments">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <div class="eyebrow mb-2">Departments</div>
+            <h2 class="section-title">Specialised care for every need</h2>
+        </div>
+        <div class="row g-4">
+            {% for d in departments %}
+            <div class="col-sm-6 col-lg-3">
+                <a href="{{ url_for('main.doctors', department=d.id) }}" class="card dept-card card-hover h-100 p-4 text-reset reveal d{{ loop.index0 % 4 }}">
+                    <span class="feature-icon mb-3"><i class="bi bi-{{ d.icon }}"></i></span>
+                    <h5>{{ d.name }}</h5>
+                    <p class="small text-muted mb-3">{{ d.description }}</p>
+                    <span class="small text-brand mt-auto">{{ d.doctor_count }} doctor{{ 's' if d.doctor_count != 1 }} <i class="bi bi-arrow-right"></i></span>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# ================================ DOCTORS ================================ #}
+<section class="section" id="doctors">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-5 gap-3 reveal">
+            <div><div class="eyebrow mb-2">Our doctors</div><h2 class="section-title mb-0">Top-rated specialists</h2></div>
+            <a class="btn btn-outline-primary" href="{{ url_for('main.doctors') }}">View all doctors <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-4">
+            {% for d in doctors %}
+            <div class="col-sm-6 col-lg-4">{{ doctor_card(d, 'reveal d' ~ (loop.index0 % 3)) }}</div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# ============================== TESTIMONIALS ============================== #}
+{% if testimonials %}
+<section class="section section-alt" id="testimonials">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <div class="eyebrow mb-2">Testimonials</div>
+            <h2 class="section-title">What our patients say</h2>
+        </div>
+        <div id="testimonialCarousel" class="carousel slide reveal" data-bs-ride="carousel" data-bs-interval="6000">
+            <div class="carousel-inner">
+                {% for batch in testimonials|batch(3) %}
+                <div class="carousel-item {{ 'active' if loop.first }}">
+                    <div class="row g-4">
+                        {% for t in batch %}
+                        <div class="col-md-4">
+                            <div class="card testimonial h-100 p-4">
+                                <div class="quote-mark">&ldquo;</div>
+                                <p class="mb-3">{{ t.comment }}</p>
+                                <div class="mt-auto d-flex align-items-center gap-3">
+                                    <span class="avatar-sm">{{ t.patient_name[:1] }}</span>
+                                    <div>
+                                        <div class="fw-semibold">{{ t.patient_name.split()[0] }} {{ t.patient_name.split()[-1][:1] }}.</div>
+                                        <div class="small text-muted">Visited {{ t.doctor_name }} &middot; {{ t.department }}</div>
+                                    </div>
+                                    <span class="ms-auto">{{ star_row(t.rating) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="d-flex justify-content-center gap-2 mt-4">
+                <button class="icon-btn" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+                <button class="icon-btn" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# ================================ BLOG ================================ #}
+<section class="section" id="blog">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-5 gap-3 reveal">
+            <div><div class="eyebrow mb-2">Health blog</div><h2 class="section-title mb-0">Tips from our specialists</h2></div>
+            <a class="btn btn-outline-primary" href="{{ url_for('main.blog') }}">All articles <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="row g-4">
+            {% for p in posts %}
+            <div class="col-md-4">
+                <a class="card card-hover h-100 overflow-hidden text-reset reveal d{{ loop.index0 }}" href="{{ url_for('main.blog_post', slug=p.slug) }}">
+                    <div class="blog-cover"><i class="bi bi-{{ p.icon }}"></i></div>
+                    <div class="card-body">
+                        <span class="badge bg-brand-soft text-brand mb-2">{{ p.category }}</span>
+                        <h5>{{ p.title }}</h5>
+                        <p class="small text-muted mb-0">{{ p.summary }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# ================================ FAQ ================================ #}
+<section class="section section-alt" id="faq">
+    <div class="container" style="max-width: 860px;">
+        <div class="text-center mb-5 reveal">
+            <div class="eyebrow mb-2">FAQ</div>
+            <h2 class="section-title">Frequently asked questions</h2>
+        </div>
+        <div class="accordion reveal" id="faqAccordion">
+            {% for q, a in faqs %}
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button {{ 'collapsed' if not loop.first }}" type="button" data-bs-toggle="collapse" data-bs-target="#faq{{ loop.index }}">{{ q }}</button>
+                </h3>
+                <div id="faq{{ loop.index }}" class="accordion-collapse collapse {{ 'show' if loop.first }}" data-bs-parent="#faqAccordion">
+                    <div class="accordion-body text-muted">{{ a }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-center mt-4 text-muted">Still have questions? <a href="#" data-open-chat>Ask MediBot</a> or call {{ cfg.HOSPITAL_PHONE }}.</p>
+    </div>
+</section>
+
+{# ================================ CONTACT ================================ #}
+<section class="section" id="contact">
+    <div class="container">
+        <div class="text-center mb-5 reveal">
+            <div class="eyebrow mb-2">Contact us</div>
+            <h2 class="section-title">We're here to help</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-5 reveal">
+                <div class="card h-100 p-4">
+                    <div class="d-grid gap-3 mb-4">
+                        <div class="d-flex gap-3 contact-item"><i class="bi bi-geo-alt"></i><div><strong>Address</strong><div class="text-muted small">{{ cfg.HOSPITAL_ADDRESS }}</div></div></div>
+                        <div class="d-flex gap-3 contact-item"><i class="bi bi-telephone"></i><div><strong>Phone</strong><div class="text-muted small">{{ cfg.HOSPITAL_PHONE }} &middot; Emergency {{ cfg.EMERGENCY_PHONE }}</div></div></div>
+                        <div class="d-flex gap-3 contact-item"><i class="bi bi-envelope"></i><div><strong>Email</strong><div class="text-muted small">{{ cfg.HOSPITAL_EMAIL }}</div></div></div>
+                    </div>
+                    <form method="post" action="{{ url_for('main.contact') }}" class="row g-2">
+                        {{ csrf_field() }}
+                        <div class="col-sm-6"><input class="form-control" name="name" placeholder="Your name" required minlength="2" value="{{ session.name or '' }}"></div>
+                        <div class="col-sm-6"><input class="form-control" type="email" name="email" placeholder="Email" required></div>
+                        <div class="col-12"><input class="form-control" name="subject" placeholder="Subject" required maxlength="150"></div>
+                        <div class="col-12"><textarea class="form-control" name="message" rows="4" placeholder="How can we help?" required minlength="10"></textarea></div>
+                        <div class="col-12 d-grid"><button class="btn btn-primary"><i class="bi bi-send"></i> Send message</button></div>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-7 reveal d2">
+                {# Google Maps embed - needs no API key #}
+                <iframe class="map-frame shadow-sm" title="Hospital location on Google Maps" loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        src="https://maps.google.com/maps?q={{ cfg.MAP_QUERY|urlencode }}&z=15&output=embed"></iframe>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ================================ CTA ================================ #}
+<section class="pb-5">
+    <div class="container">
+        <div class="card border-0 p-4 p-lg-5 text-white reveal" style="background: linear-gradient(135deg, var(--brand), var(--accent));">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8"><h3 class="mb-1">Ready to see a doctor?</h3><p class="mb-0 opacity-75">Create a free account and book your first appointment in under a minute.</p></div>
+                <div class="col-lg-4 text-lg-end"><a class="btn btn-light btn-lg" href="{{ url_for('auth.register') if not session.user_id else url_for('main.doctors') }}">Get started <i class="bi bi-arrow-right"></i></a></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

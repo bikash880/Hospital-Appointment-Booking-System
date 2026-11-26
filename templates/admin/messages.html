@@ -1,0 +1,54 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Messages{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-3">Messages</h1>
+<ul class="nav nav-pills mb-3 gap-2">
+    <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'contact' }}" data-bs-toggle="pill" data-bs-target="#t-contact" type="button">
+        Contact form <span class="badge text-bg-light">{{ contact|selectattr('is_read', 'equalto', 0)|list|length }} new</span></button></li>
+    <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'log' }}" data-bs-toggle="pill" data-bs-target="#t-log" type="button">
+        Email / SMS log <span class="badge text-bg-light">{{ log|length }}</span></button></li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane fade {{ 'show active' if tab == 'contact' }}" id="t-contact">
+        {% for m in contact %}
+        <div class="card mb-3 {{ 'border-primary' if not m.is_read }}">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div><strong>{{ m.subject }}</strong> <span class="text-muted small">from {{ m.name }} &lt;<a href="mailto:{{ m.email }}">{{ m.email }}</a>&gt;</span></div>
+                    <span class="small text-muted">{{ m.created_at.strftime('%d %b %Y, %I:%M %p') }}</span>
+                </div>
+                <p class="mb-2 mt-2" style="white-space: pre-line;">{{ m.message }}</p>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-primary" href="mailto:{{ m.email }}?subject=Re: {{ m.subject|urlencode }}"><i class="bi bi-reply"></i> Reply</a>
+                    {% if not m.is_read %}<form method="post" action="{{ url_for('admin.read_message', msg_id=m.id) }}">{{ csrf_field() }}
+                        <button class="btn btn-sm btn-light border">Mark as read</button></form>{% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}<div class="card">{{ empty('envelope-open', 'No messages.') }}</div>{% endfor %}
+    </div>
+    <div class="tab-pane fade {{ 'show active' if tab == 'log' }}" id="t-log">
+        <div class="alert alert-info small"><i class="bi bi-info-circle"></i> <strong>logged</strong> = demo mode (SMTP/Twilio not configured, so the message was recorded here instead of being sent).
+            Configure <code>MAIL_*</code> / <code>TWILIO_*</code> to send for real.</div>
+        <div class="card">
+            {% if log %}
+            <div class="table-responsive" style="max-height: 640px;">
+                <table class="table table-sm align-middle">
+                    <thead class="sticky-top"><tr><th>When</th><th>Channel</th><th>To</th><th>Message</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for l in log %}
+                    <tr><td class="small text-nowrap">{{ l.created_at.strftime('%d %b %H:%M') }}</td>
+                        <td><i class="bi bi-{{ 'envelope' if l.channel == 'email' else 'phone' }}"></i> {{ l.channel|upper }}</td>
+                        <td class="small">{{ l.recipient }}</td>
+                        <td class="small" style="max-width: 420px;">{% if l.subject %}<strong>{{ l.subject }}</strong><br>{% endif %}<span class="text-muted" style="white-space: pre-line;">{{ l.body|truncate(220) }}</span></td>
+                        <td><span class="badge text-bg-{{ {'sent': 'success', 'logged': 'info', 'failed': 'danger'}[l.status] }}">{{ l.status }}</span></td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}{{ empty('send', 'No emails or SMS yet.') }}{% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

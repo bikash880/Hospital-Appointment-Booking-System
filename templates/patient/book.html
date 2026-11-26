@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import star_row %}
+{% block title %}Confirm booking{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 page-title mb-4">Confirm your appointment</h1>
+        <div class="row g-4">
+            <div class="col-md-5">
+                <div class="card p-4 h-100 text-center">
+                    <img class="doctor-hero-photo mx-auto mb-3" style="max-width: 140px;" src="{{ doctor_photo(doctor) }}" alt="">
+                    <h5 class="mb-0">{{ doctor.name }}</h5>
+                    <div class="text-brand small">{{ doctor.specialization }}</div>
+                    <div class="my-2">{{ star_row(doctor.rating, doctor.review_count) }}</div>
+                    <hr>
+                    <div class="text-start small d-grid gap-2">
+                        <div><i class="bi bi-calendar3 text-brand me-2"></i>{{ slot.slot_date|d('%A, %d %B %Y') }}</div>
+                        <div><i class="bi bi-clock text-brand me-2"></i>{{ slot.start_time|hm }} &ndash; {{ slot.end_time|hm }}</div>
+                        <div><i class="bi bi-building text-brand me-2"></i>{{ doctor.department }}</div>
+                        <div><i class="bi bi-cash-coin text-brand me-2"></i>Consultation fee <strong>{{ doctor.consultation_fee|inr }}</strong></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-7">
+                <form method="post" class="card p-4 h-100">
+                    {{ csrf_field() }}
+                    <h6>1. Visit type</h6>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <input type="radio" class="btn-check" name="visit_type" id="v-clinic" value="clinic" checked>
+                            <label class="visit-option p-3 w-100 h-100" for="v-clinic"><i class="bi bi-hospital fs-4 text-brand"></i>
+                                <div class="fw-semibold">In-clinic</div><div class="small text-muted">Visit the hospital</div></label>
+                        </div>
+                        <div class="col-6">
+                            <input type="radio" class="btn-check" name="visit_type" id="v-video" value="video" {{ 'disabled' if not doctor.video_consult }}>
+                            <label class="visit-option p-3 w-100 h-100" for="v-video"><i class="bi bi-camera-video fs-4 text-brand"></i>
+                                <div class="fw-semibold">Video call</div>
+                                <div class="small text-muted">{{ 'Consult from home' if doctor.video_consult else 'Not offered' }}</div></label>
+                        </div>
+                    </div>
+                    <div class="alert alert-info small py-2 d-none" id="video-note"><i class="bi bi-info-circle"></i>
+                        Video visits are prepaid. A secure meeting link appears after payment.</div>
+
+                    <h6>2. Reason for visit <span class="text-muted small fw-normal">(optional)</span></h6>
+                    <textarea class="form-control mb-3" name="reason" rows="3" maxlength="255" placeholder="Briefly describe your symptoms"></textarea>
+
+                    <h6>3. Payment</h6>
+                    <div class="d-grid gap-2 mb-4">
+                        <div class="form-check border rounded-3 p-3 ps-5">
+                            <input class="form-check-input" type="radio" name="pay_mode" id="pay-online" value="online" checked>
+                            <label class="form-check-label" for="pay-online"><strong>Pay online now</strong>
+                                <span class="small text-muted d-block">UPI, card or net banking via {{ 'Razorpay (test mode)' if razorpay else 'secure test gateway' }}</span></label>
+                        </div>
+                        <div class="form-check border rounded-3 p-3 ps-5">
+                            <input class="form-check-input" type="radio" name="pay_mode" id="pay-clinic" value="clinic">
+                            <label class="form-check-label" for="pay-clinic"><strong>Pay at clinic</strong>
+                                <span class="small text-muted d-block">Cash/card at reception (in-clinic visits only)</span></label>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-auto">
+                        <button class="btn btn-primary btn-lg flex-grow-1" type="submit"><i class="bi bi-check2-circle"></i> Confirm booking</button>
+                        <a class="btn btn-light border btn-lg" href="{{ url_for('main.doctor_profile', doctor_id=doctor.id) }}">Back</a>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-check"></i> Free cancellation and rescheduling until the appointment starts.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

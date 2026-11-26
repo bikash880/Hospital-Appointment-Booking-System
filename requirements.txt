@@ -1,0 +1,6 @@
+Flask>=3.0
+Flask-WTF>=1.2              # CSRF protection
+mysql-connector-python>=8.3
+reportlab>=4.0              # PDF slips, prescriptions, reports
+openpyxl>=3.1               # Excel report export
+requests>=2.31              # Razorpay + Twilio REST calls

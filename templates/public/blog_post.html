@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<div class="row g-4 g-lg-5">
+    <article class="col-lg-8">
+        <a href="{{ url_for('main.blog') }}" class="small"><i class="bi bi-arrow-left"></i> All articles</a>
+        <div class="blog-cover lg my-3"><i class="bi bi-{{ post.icon }}"></i></div>
+        <span class="badge bg-brand-soft text-brand mb-2">{{ post.category }}</span>
+        <h1 class="h2">{{ post.title }}</h1>
+        <p class="text-muted"><i class="bi bi-person"></i> {{ post.author or 'Editorial team' }} &middot; <i class="bi bi-calendar"></i> {{ post.created_at|d('%d %B %Y') }}</p>
+        <p class="lead">{{ post.summary }}</p>
+        <div class="post-body">
+            {# content is stored as plain text; each blank-line block becomes a paragraph (auto-escaped) #}
+            {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+        </div>
+        <div class="alert alert-info mt-4"><i class="bi bi-info-circle"></i> This article is for general awareness and is not a substitute for medical advice.
+            <a href="{{ url_for('main.doctors') }}">Consult a specialist</a>.</div>
+    </article>
+    <aside class="col-lg-4">
+        <div class="card p-4 mb-4 text-center">
+            <i class="bi bi-calendar-heart fs-1 text-brand"></i>
+            <h5 class="mt-2">Need personal advice?</h5>
+            <p class="small text-muted">Book a consultation with our {{ post.category }} specialists.</p>
+            <a class="btn btn-primary" href="{{ url_for('main.doctors', q=post.category) }}">Find a doctor</a>
+        </div>
+        <h6 class="mb-3">Related articles</h6>
+        {% for r in related %}
+        <a class="card card-hover p-3 mb-3 d-flex flex-row gap-3 align-items-center text-reset" href="{{ url_for('main.blog_post', slug=r.slug) }}">
+            <span class="feature-icon"><i class="bi bi-{{ r.icon }}"></i></span>
+            <div><div class="small text-brand">{{ r.category }}</div><div class="fw-semibold">{{ r.title }}</div></div>
+        </a>
+        {% endfor %}
+    </aside>
+</div>
+{% endblock %}

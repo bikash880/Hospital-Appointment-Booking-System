@@ -1,0 +1,110 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}My Profile{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">Profile &amp; medical history</h1>
+<div class="row g-4">
+    {# ---------------- Personal details ---------------- #}
+    <div class="col-xl-7">
+        <div class="card mb-4">
+            <div class="card-header">Personal details</div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" class="row g-3">
+                    {{ csrf_field() }}
+                    <div class="col-12 d-flex align-items-center gap-3">
+                        {% if user_photo(user) %}<img class="avatar-lg" src="{{ user_photo(user) }}" alt="Profile photo">
+                        {% else %}<span class="avatar-lg">{{ user.name[:1] }}</span>{% endif %}
+                        <div><label class="form-label small mb-1" for="photo">Profile photo (PNG/JPG, max 2 MB)</label>
+                            <input class="form-control form-control-sm" type="file" id="photo" name="photo" accept=".png,.jpg,.jpeg,.webp"></div>
+                    </div>
+                    <div class="col-md-6"><label class="form-label" for="name">Full name</label>
+                        <input class="form-control" id="name" name="name" value="{{ user.name }}" required minlength="3"></div>
+                    <div class="col-md-6"><label class="form-label" for="email">Email</label>
+                        <input class="form-control" id="email" value="{{ user.email }}" disabled>
+                        <div class="form-text"><i class="bi bi-patch-check-fill text-success"></i> Verified</div></div>
+                    <div class="col-md-6"><label class="form-label" for="phone">Mobile</label>
+                        <input class="form-control" id="phone" name="phone" value="{{ user.phone or '' }}" pattern="\d{10}" maxlength="10" required></div>
+                    <div class="col-md-6"><label class="form-label" for="gender">Gender</label>
+                        <select class="form-select" id="gender" name="gender"><option value="">&mdash;</option>
+                            {% for g in ['male', 'female', 'other'] %}<option value="{{ g }}" {{ 'selected' if user.gender == g }}>{{ g|capitalize }}</option>{% endfor %}</select></div>
+                    <div class="col-md-6"><label class="form-label" for="dob">Date of birth</label>
+                        <input type="date" class="form-control" id="dob" name="dob" value="{{ user.dob or '' }}" max="{{ today }}"></div>
+                    <div class="col-md-6"><label class="form-label" for="blood_group">Blood group</label>
+                        <select class="form-select" id="blood_group" name="blood_group"><option value="">&mdash;</option>
+                            {% for b in ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}<option {{ 'selected' if user.blood_group == b }}>{{ b }}</option>{% endfor %}</select></div>
+                    <div class="col-12"><label class="form-label" for="address">Address</label>
+                        <input class="form-control" id="address" name="address" value="{{ user.address or '' }}" maxlength="255"></div>
+                    <div class="col-12"><label class="form-label" for="emergency_contact">Emergency contact (name &amp; phone)</label>
+                        <input class="form-control" id="emergency_contact" name="emergency_contact" value="{{ user.emergency_contact or '' }}" maxlength="100"></div>
+                    <div class="col-12"><button class="btn btn-primary">Save changes</button></div>
+                </form>
+            </div>
+        </div>
+
+        <div class="card" id="security">
+            <div class="card-header">Change password</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('patient.change_password') }}" class="row g-3">
+                    {{ csrf_field() }}
+                    <div class="col-md-4"><input type="password" class="form-control" name="current_password" placeholder="Current password" required autocomplete="current-password" aria-label="Current password"></div>
+                    <div class="col-md-4"><input type="password" class="form-control" name="new_password" placeholder="New password" minlength="8" required autocomplete="new-password" aria-label="New password"></div>
+                    <div class="col-md-4"><input type="password" class="form-control" name="confirm" placeholder="Confirm new" minlength="8" required autocomplete="new-password" aria-label="Confirm new password"></div>
+                    <div class="col-12"><button class="btn btn-outline-primary">Update password</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Medical history ---------------- #}
+    <div class="col-xl-5">
+        <div class="card mb-4" id="history">
+            <div class="card-header">Medical history</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('patient.add_history') }}" class="row g-2 mb-3">
+                    {{ csrf_field() }}
+                    <div class="col-5"><select class="form-select form-select-sm" name="entry_type" required aria-label="Type">
+                        <option value="condition">Condition</option><option value="allergy">Allergy</option>
+                        <option value="surgery">Surgery</option><option value="medication">Medication</option></select></div>
+                    <div class="col-7"><input class="form-control form-control-sm" name="title" placeholder="e.g. Asthma" required maxlength="120" aria-label="Title"></div>
+                    <div class="col-5"><input type="date" class="form-control form-control-sm" name="since_date" max="{{ today }}" aria-label="Since"></div>
+                    <div class="col-7"><input class="form-control form-control-sm" name="notes" placeholder="Notes (optional)" maxlength="255" aria-label="Notes"></div>
+                    <div class="col-12"><button class="btn btn-sm btn-primary w-100"><i class="bi bi-plus"></i> Add to history</button></div>
+                </form>
+                {% set icons = {'condition': ('activity', 'danger'), 'allergy': ('exclamation-triangle', 'warning'),
+                                'surgery': ('bandaid', 'info'), 'medication': ('capsule', 'success')} %}
+                {% for h in history %}
+                {% set ic, col = icons[h.entry_type] %}
+                <div class="d-flex gap-3 align-items-start border-top py-2">
+                    <span class="stat-icon bg-{{ col }}-subtle text-{{ col }}-emphasis" style="width: 36px; height: 36px; font-size: 1rem; border-radius: 10px;"><i class="bi bi-{{ ic }}"></i></span>
+                    <div class="flex-grow-1">
+                        <div class="fw-semibold">{{ h.title }} <span class="badge text-bg-light text-capitalize">{{ h.entry_type }}</span></div>
+                        <div class="small text-muted">{{ ('Since ' ~ h.since_date|d) if h.since_date }}{{ ' · ' if h.since_date and h.notes }}{{ h.notes or '' }}</div>
+                    </div>
+                    <form method="post" action="{{ url_for('patient.delete_history', entry_id=h.id) }}" data-confirm="Remove this entry?">
+                        {{ csrf_field() }}<button class="btn btn-sm btn-link text-danger" aria-label="Remove"><i class="bi bi-trash"></i></button></form>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">No entries yet. Add conditions, allergies, surgeries or regular medicines.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Visit history</div>
+            <div class="card-body">
+                {% if visits %}
+                <div class="timeline">
+                    {% for v in visits %}
+                    <div class="timeline-item">
+                        <div class="small text-muted">{{ v.slot_date|d }}</div>
+                        <div class="fw-semibold">{{ v.doctor_name }} <span class="small text-muted fw-normal">&middot; {{ v.department }}</span></div>
+                        {% if v.prescription_id %}<a class="small" href="{{ url_for('patient.prescription', appt_id=v.id) }}"><i class="bi bi-file-earmark-medical"></i> Prescription</a>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}{{ empty('clock-history', 'No completed visits yet.') }}{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

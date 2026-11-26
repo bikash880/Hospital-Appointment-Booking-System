@@ -1,0 +1,23 @@
+# Secrets - only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# User uploads (keep the folder)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# Editors / OS / Office lock files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+*.log

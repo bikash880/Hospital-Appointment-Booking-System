@@ -1,0 +1,55 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import stat_card, chart_card, pay_badge, empty %}
+{% block title %}Earnings{% endblock %}
+{% block page %}
+<h1 class="h3 page-title mb-4">Earnings summary</h1>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">{{ stat_card('This month', summary.this_month|inr, 'calendar-month', 'primary') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('Last month', summary.last_month|inr, 'calendar', 'info') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('All-time collected', summary.total|inr, 'wallet2', 'success') }}</div>
+    <div class="col-6 col-xl-3">{{ stat_card('Pending (unpaid)', pending|inr, 'hourglass-split', 'warning', 'Refunded ' ~ summary.refunded|inr) }}</div>
+</div>
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        {{ chart_card('earn-chart', 'Monthly earnings', 'bar', monthly|map(attribute='label')|list,
+                      monthly|map(attribute='amount')|map('float')|list, 'inr', 'Earnings', 'Paid consultations, last 6 months') }}
+    </div>
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">By payment method</div>
+            <div class="card-body">
+                {% for m in by_method %}
+                <div class="d-flex justify-content-between align-items-center {{ 'border-top pt-2 mt-2' if not loop.first }}">
+                    <span class="text-capitalize"><i class="bi bi-{{ {'razorpay': 'credit-card', 'demo': 'phone', 'cash': 'cash'}[m.method] }} text-brand"></i> {{ m.method }}</span>
+                    <span><strong>{{ m.amount|inr }}</strong> <span class="small text-muted">({{ m.n }})</span></span>
+                </div>
+                {% else %}{{ empty('cash', 'No payments yet.') }}{% endfor %}
+                <hr>
+                <h6 class="small text-muted text-uppercase">Visits by type (6 months)</h6>
+                <div class="d-flex justify-content-between"><span><i class="bi bi-hospital"></i> In-clinic</span><strong>{{ monthly|sum(attribute='clinic')|int }}</strong></div>
+                <div class="d-flex justify-content-between"><span><i class="bi bi-camera-video"></i> Video</span><strong>{{ monthly|sum(attribute='video')|int }}</strong></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">Recent transactions</div>
+    {% if recent %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Date</th><th>Patient</th><th>Visit date</th><th>Method</th><th>Status</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+            {% for p in recent %}
+            <tr><td>{{ p.created_at|d }}</td><td>{{ p.patient_name }}</td><td>{{ p.slot_date|d }}</td>
+                <td class="text-capitalize">{{ p.method }}</td><td>{{ pay_badge(p.status) }}</td><td class="text-end fw-semibold">{{ p.amount|inr }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('receipt', 'No transactions yet.') }}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

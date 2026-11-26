@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light" class="no-js">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ cfg.HOSPITAL_NAME }} - book doctor appointments online, video consultations, digital prescriptions.">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Home{% endblock %} | {{ cfg.HOSPITAL_NAME }}</title>
+    {# Apply the saved / OS theme BEFORE paint to avoid a white flash in dark mode #}
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("medibook-theme"); } catch (e) {}
+            if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            document.documentElement.setAttribute("data-bs-theme", t);
+            document.documentElement.classList.remove("no-js");   // JS is on: enable reveal animations
+        })();
+    </script>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b6bcb'/><path d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+{# ============================ TOP BAR ============================ #}
+<div class="topbar py-1 d-none d-md-block">
+    <div class="container d-flex justify-content-between">
+        <div class="d-flex gap-4">
+            <span><i class="bi bi-telephone"></i> <a href="tel:{{ cfg.HOSPITAL_PHONE|replace(' ', '') }}">{{ cfg.HOSPITAL_PHONE }}</a></span>
+            <span><i class="bi bi-envelope"></i> <a href="mailto:{{ cfg.HOSPITAL_EMAIL }}">{{ cfg.HOSPITAL_EMAIL }}</a></span>
+            <span><i class="bi bi-clock"></i> OPD Mon&ndash;Sat 9 AM &ndash; 1 PM</span>
+        </div>
+        <span><i class="bi bi-truck"></i> 24&times;7 Emergency: <a href="tel:{{ cfg.EMERGENCY_PHONE|replace(' ', '') }}" class="fw-semibold">{{ cfg.EMERGENCY_PHONE }}</a></span>
+    </div>
+</div>
+
+{# ============================ NAVBAR ============================ #}
+{% set ep = request.endpoint or '' %}
+<nav class="navbar navbar-expand-lg navbar-main sticky-top py-2">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
+            <span class="brand-mark"><i class="bi bi-plus-lg"></i></span> {{ cfg.HOSPITAL_NAME }}
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav mx-auto">
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'main.index' }}" href="{{ url_for('main.index') }}">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('main.index') }}#about">About</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'main.departments' }}" href="{{ url_for('main.departments') }}">Departments</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep in ('main.doctors', 'main.doctor_profile') }}" href="{{ url_for('main.doctors') }}">Doctors</a></li>
+                <li class="nav-item"><a class="nav-link {{ 'active' if ep.startswith('main.blog') }}" href="{{ url_for('main.blog') }}">Health Blog</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url_for('main.index') }}#contact">Contact</a></li>
+            </ul>
+            <div class="d-flex flex-wrap align-items-center gap-2 py-2 py-lg-0">
+                <form class="nav-search" action="{{ url_for('main.search') }}" role="search">
+                    <div class="input-group input-group-sm">
+                        <input class="form-control" type="search" name="q" placeholder="Search doctors, topics…" aria-label="Search" minlength="2">
+                        <button class="btn btn-outline-primary" type="submit" aria-label="Search"><i class="bi bi-search"></i></button>
+                    </div>
+                </form>
+                <button class="icon-btn" type="button" data-toggle-theme title="Toggle dark mode" aria-label="Toggle dark mode">
+                    <i data-theme-icon class="bi bi-moon-stars"></i>
+                </button>
+
+                {% if session.user_id %}
+                {# ---------- Notifications bell ---------- #}
+                <div class="dropdown">
+                    <button class="icon-btn" data-bs-toggle="dropdown" aria-label="Notifications" type="button">
+                        <i class="bi bi-bell"></i>
+                        {% if unread_count %}<span class="badge rounded-pill bg-danger">{{ unread_count if unread_count < 10 else '9+' }}</span>{% endif %}
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end notif-menu">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+                            <strong>Notifications</strong>
+                            {% if unread_count %}
+                            <form method="post" action="{{ url_for('main.read_all_notifications') }}">
+                                {{ csrf_field() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+                                <button class="btn btn-link btn-sm p-0">Mark all read</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% for n in recent_notifications %}
+                            <a class="dropdown-item notif-item {{ 'unread' if not n.is_read }}" href="{{ url_for('main.open_notification', notif_id=n.id) }}">
+                                <div class="fw-semibold small">{{ n.title }}</div>
+                                <div class="small text-muted">{{ n.message }}</div>
+                                <div class="small text-muted mt-1"><i class="bi bi-clock"></i> {{ n.created_at.strftime('%d %b, %I:%M %p') }}</div>
+                            </a>
+                        {% else %}
+                            <div class="p-4 text-center text-muted small"><i class="bi bi-bell-slash fs-3 d-block"></i>No notifications yet</div>
+                        {% endfor %}
+                        <a class="dropdown-item text-center small py-2 text-brand" href="{{ url_for('main.notifications') }}">View all</a>
+                    </div>
+                </div>
+                {# ---------- User menu ---------- #}
+                <div class="dropdown">
+                    <button class="btn btn-light border d-flex align-items-center gap-2" data-bs-toggle="dropdown" type="button">
+                        <span class="avatar-sm">{{ session.name[:1] }}</span>
+                        <span class="d-none d-xxl-inline small text-truncate" style="max-width: 140px;">{{ session.name.split()[0] if not session.name.startswith('Dr.') else session.name }}</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><span class="dropdown-item-text small text-muted text-capitalize">Signed in as {{ session.role }}</span></li>
+                        <li><a class="dropdown-item" href="{{ url_for(session.role + '.dashboard') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+                        {% if session.role in ('patient', 'doctor') %}
+                        <li><a class="dropdown-item" href="{{ url_for(session.role + '.profile') }}"><i class="bi bi-person me-2"></i>My profile</a></li>
+                        {% endif %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+                {% else %}
+                <a class="btn btn-outline-primary" href="{{ url_for('auth.login') }}">Login</a>
+                <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>
+
+{# ============================ FLASH MESSAGES ============================ #}
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="container mt-3">
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm {{ 'alert-autohide' if category in ('success',) }}" role="alert">
+        <i class="bi bi-{{ {'success': 'check-circle', 'danger': 'exclamation-octagon', 'warning': 'exclamation-triangle'}.get(category, 'info-circle') }} me-1"></i>
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main>
+    {% block body %}
+    <div class="container py-4">{% block content %}{% endblock %}</div>
+    {% endblock %}
+</main>
+
+{# ============================ FOOTER ============================ #}
+<footer class="site-footer pt-5 pb-3 mt-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <a class="d-flex align-items-center gap-2 mb-3 text-white fw-bold fs-5" href="{{ url_for('main.index') }}">
+                    <span class="brand-mark"><i class="bi bi-plus-lg"></i></span> {{ cfg.HOSPITAL_NAME }}
+                </a>
+                <p>Compassionate, modern healthcare. Book specialists online, consult by video and keep all your
+                    prescriptions in one secure place.</p>
+                <div class="social d-flex gap-2">
+                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                    <a href="#" aria-label="X"><i class="bi bi-twitter-x"></i></a>
+                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+                </div>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h6>Quick links</h6>
+                <ul class="list-unstyled d-grid gap-2">
+                    <li><a href="{{ url_for('main.index') }}#about">About us</a></li>
+                    <li><a href="{{ url_for('main.doctors') }}">Find a doctor</a></li>
+                    <li><a href="{{ url_for('main.departments') }}">Departments</a></li>
+                    <li><a href="{{ url_for('main.blog') }}">Health blog</a></li>
+                    <li><a href="{{ url_for('main.index') }}#faq">FAQ</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-lg-2">
+                <h6>For patients</h6>
+                <ul class="list-unstyled d-grid gap-2">
+                    <li><a href="{{ url_for('auth.register') }}">Create account</a></li>
+                    <li><a href="{{ url_for('patient.appointments') }}">My appointments</a></li>
+                    <li><a href="{{ url_for('main.doctors', visit='video') }}">Video consultation</a></li>
+                    <li><a href="#" data-bs-toggle="modal" data-bs-target="#emergencyModal">Emergency</a></li>
+                </ul>
+            </div>
+            <div class="col-lg-4">
+                <h6>Contact</h6>
+                <p class="mb-2"><i class="bi bi-geo-alt me-2"></i>{{ cfg.HOSPITAL_ADDRESS }}</p>
+                <p class="mb-2"><i class="bi bi-telephone me-2"></i>{{ cfg.HOSPITAL_PHONE }}</p>
+                <p class="mb-2"><i class="bi bi-envelope me-2"></i>{{ cfg.HOSPITAL_EMAIL }}</p>
+                <p class="mb-0 text-danger-emphasis"><i class="bi bi-truck me-2"></i>Ambulance: <a href="tel:{{ cfg.AMBULANCE_PHONE }}" class="fw-bold">{{ cfg.AMBULANCE_PHONE }}</a></p>
+            </div>
+        </div>
+        <hr class="border-secondary my-4">
+        <div class="d-flex flex-wrap justify-content-between small">
+            <span>&copy; 2026 {{ cfg.HOSPITAL_NAME }}. SEPM academic project &ndash; not a real hospital.</span>
+            <span>Built with Flask, MySQL &amp; Bootstrap 5</span>
+        </div>
+    </div>
+</footer>
+
+{# ============================ FLOATING WIDGETS ============================ #}
+<button class="fab fab-emergency" data-bs-toggle="modal" data-bs-target="#emergencyModal" aria-label="Emergency help" title="Emergency">
+    <i class="bi bi-telephone-plus-fill"></i>
+</button>
+<button class="fab fab-top" aria-label="Back to top"><i class="bi bi-arrow-up"></i></button>
+<button class="fab fab-chat" data-open-chat aria-label="Open chat assistant" title="Chat with MediBot">
+    <i class="bi bi-chat-dots-fill"></i>
+</button>
+
+{# Chatbot window #}
+<div class="chatbox" id="chatbox" data-endpoint="{{ url_for('main.chatbot') }}" role="dialog" aria-label="Chat assistant">
+    <div class="chatbox-header d-flex align-items-center gap-2">
+        <span class="avatar-sm bg-white text-primary"><i class="bi bi-robot"></i></span>
+        <div class="flex-grow-1"><div class="fw-semibold">MediBot</div><div class="small opacity-75">Usually replies instantly</div></div>
+        <button class="btn btn-sm text-white" data-close-chat aria-label="Close chat"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="chatbox-body" id="chatbox-body" aria-live="polite"></div>
+    <div class="px-3 pt-2 quick-replies" id="chatbox-quick"></div>
+    <form class="d-flex gap-2 p-3 border-top" id="chatbox-form">
+        <input class="form-control" id="chatbox-input" placeholder="Type your question…" autocomplete="off" maxlength="300">
+        <button class="btn btn-primary" type="submit" aria-label="Send"><i class="bi bi-send"></i></button>
+    </form>
+</div>
+
+{# Emergency modal #}
+<div class="modal fade" id="emergencyModal" tabindex="-1" aria-labelledby="emergencyTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="emergencyTitle"><i class="bi bi-exclamation-triangle-fill me-2"></i>Medical Emergency</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">For chest pain, breathing difficulty, severe bleeding, stroke symptoms or accidents,
+                    <strong>call immediately</strong> &ndash; do not book an online appointment.</p>
+                <div class="d-grid gap-2">
+                    <a class="btn btn-danger btn-lg" href="tel:{{ cfg.AMBULANCE_PHONE }}"><i class="bi bi-truck me-2"></i>Call Ambulance &ndash; {{ cfg.AMBULANCE_PHONE }}</a>
+                    <a class="btn btn-outline-danger btn-lg" href="tel:{{ cfg.EMERGENCY_PHONE|replace(' ', '') }}"><i class="bi bi-hospital me-2"></i>Hospital Emergency &ndash; {{ cfg.EMERGENCY_PHONE }}</a>
+                </div>
+                <hr>
+                <p class="small text-muted mb-0"><i class="bi bi-geo-alt"></i> {{ cfg.HOSPITAL_ADDRESS }} &middot; Emergency department open 24&times;7.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

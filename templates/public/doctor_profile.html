@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_macros.html" import star_row, empty %}
+{% block title %}{{ doctor.name }} - {{ doctor.specialization }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('main.doctors') }}">Doctors</a></li>
+        <li class="breadcrumb-item active">{{ doctor.name }}</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        {# ---------------- Profile header ---------------- #}
+        <div class="card p-4 mb-4 reveal">
+            <div class="row g-4 align-items-center">
+                <div class="col-sm-4 text-center"><img class="doctor-hero-photo" src="{{ doctor_photo(doctor) }}" alt="Photo of {{ doctor.name }}"></div>
+                <div class="col-sm-8">
+                    <span class="badge bg-brand-soft text-brand mb-2"><i class="bi bi-{{ doctor.dep_icon }}"></i> {{ doctor.department }}</span>
+                    <h1 class="h2 mb-1">{{ doctor.name }}</h1>
+                    <div class="text-brand fw-semibold mb-2">{{ doctor.specialization }}</div>
+                    <div class="mb-3">{{ star_row(doctor.rating, doctor.review_count) }}</div>
+                    {# On phones the booking panel is below the reviews - jump straight to it #}
+                    <a class="btn btn-primary btn-sm mb-3 d-lg-none" href="#book"><i class="bi bi-calendar-plus"></i> Book &middot; {{ doctor.consultation_fee|inr }}</a>
+                    <div class="row g-2 small">
+                        <div class="col-6"><i class="bi bi-mortarboard text-brand"></i> {{ doctor.qualification }}</div>
+                        <div class="col-6"><i class="bi bi-briefcase text-brand"></i> {{ doctor.experience_years }} years experience</div>
+                        <div class="col-6"><i class="bi bi-translate text-brand"></i> {{ doctor.languages }}</div>
+                        <div class="col-6"><i class="bi bi-{{ 'camera-video' if doctor.video_consult else 'hospital' }} text-brand"></i>
+                            {{ 'In-clinic & video visits' if doctor.video_consult else 'In-clinic visits only' }}</div>
+                    </div>
+                </div>
+            </div>
+            {% if doctor.bio %}<hr><h6>About</h6><p class="text-muted mb-0">{{ doctor.bio }}</p>{% endif %}
+        </div>
+
+        {# ---------------- Reviews ---------------- #}
+        <div class="card reveal">
+            <div class="card-header">Patient reviews</div>
+            <div class="card-body">
+                {% if doctor.review_count %}
+                <div class="row g-4 mb-3 align-items-center">
+                    <div class="col-sm-4 text-center">
+                        <div class="display-5 fw-bold">{{ '%.1f'|format(doctor.rating|float) }}</div>
+                        {{ star_row(doctor.rating) }}
+                        <div class="small text-muted">{{ doctor.review_count }} reviews</div>
+                    </div>
+                    <div class="col-sm-8">
+                        {% for star in [5, 4, 3, 2, 1] %}
+                        {% set n = breakdown.get(star, 0) %}
+                        <div class="d-flex align-items-center gap-2 small mb-1">
+                            <span style="width: 32px;">{{ star }}&#9733;</span>
+                            <div class="rating-bar flex-grow-1"><span style="width: {{ (n / doctor.review_count * 100)|round }}%"></span></div>
+                            <span class="text-muted" style="width: 28px;">{{ n }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% for r in reviews %}
+                <div class="border-top pt-3 mt-3">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ r.patient_name.split()[0] }} {{ r.patient_name.split()[-1][:1] }}.</strong>
+                        <span class="small text-muted">{{ r.created_at|d }}</span>
+                    </div>
+                    {{ star_row(r.rating) }}
+                    {% if r.comment %}<p class="mb-0 mt-1 text-muted">{{ r.comment }}</p>{% endif %}
+                </div>
+                {% endfor %}
+                {% else %}{{ empty('chat-square-heart', 'No reviews yet. Patients can review after their visit.') }}{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ---------------- Booking panel ---------------- #}
+    <div class="col-lg-4">
+        <div class="card position-sticky reveal d1" style="top: 90px;" id="book">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-calendar-plus"></i> Book appointment</span>
+                <span class="fs-5 fw-bold text-brand">{{ doctor.consultation_fee|inr }}</span>
+            </div>
+            <div class="card-body">
+                {% for lv in leaves[:2] %}
+                <div class="alert alert-warning small py-2"><i class="bi bi-calendar-x"></i> On leave {{ lv.leave_date|d('%a %d %b') }}{{ ' – ' ~ lv.reason if lv.reason }}</div>
+                {% endfor %}
+                {% if slots %}
+                {% set days = slots|groupby('slot_date') %}
+                <p class="small text-muted mb-2">Choose a date</p>
+                <ul class="nav day-tabs mb-3" role="tablist">
+                    {% for day, items in days %}
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link {{ 'active' if loop.first }}" data-bs-toggle="tab" data-bs-target="#day{{ loop.index }}" type="button" role="tab">
+                            {{ day.strftime('%a') }}<small>{{ day.strftime('%d %b') }} &middot; {{ items|length }}</small>
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <div class="tab-content">
+                    {% for day, items in days %}
+                    <div class="tab-pane fade {{ 'show active' if loop.first }}" id="day{{ loop.index }}" role="tabpanel">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for s in items %}
+                            {% if session.role in (None, 'patient') %}
+                            <a class="btn btn-outline-success btn-sm slot-btn" href="{{ url_for('patient.book', slot_id=s.id) }}">{{ s.start_time|hm }}</a>
+                            {% else %}
+                            <span class="btn btn-outline-secondary btn-sm slot-btn disabled">{{ s.start_time|hm }}</span>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if not session.user_id %}<p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle"></i> You'll be asked to log in before confirming.</p>
+                {% elif session.role != 'patient' %}<p class="small text-muted mt-3 mb-0">Only patient accounts can book.</p>{% endif %}
+                {% else %}
+                {{ empty('calendar-x', 'No free slots in the next 14 days. Please check back later.') }}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

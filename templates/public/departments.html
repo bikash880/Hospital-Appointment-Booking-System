@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block content %}
+<div class="text-center mb-5">
+    <div class="eyebrow mb-2">Departments</div>
+    <h1 class="section-title">Our medical departments</h1>
+    <p class="text-muted">Choose a department to see its specialists and book an appointment.</p>
+</div>
+<div class="row g-4">
+    {% for d in departments %}
+    <div class="col-sm-6 col-lg-4">
+        <div class="card dept-card card-hover h-100 p-4 reveal d{{ loop.index0 % 3 }}">
+            <div class="d-flex gap-3 align-items-start">
+                <span class="feature-icon"><i class="bi bi-{{ d.icon }}"></i></span>
+                <div>
+                    <h4 class="h5">{{ d.name }}</h4>
+                    <p class="text-muted small">{{ d.description }}</p>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                <span class="small text-muted"><i class="bi bi-person-badge"></i> {{ d.doctor_count }} doctor{{ 's' if d.doctor_count != 1 }}</span>
+                <a class="btn btn-sm btn-primary" href="{{ url_for('main.doctors', department=d.id) }}">View doctors</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

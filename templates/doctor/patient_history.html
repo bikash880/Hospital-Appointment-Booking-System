@@ -1,0 +1,59 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, empty %}
+{% block title %}{{ patient.name }} - History{% endblock %}
+{% block page %}
+<a href="{{ request.referrer or url_for('doctor.patients') }}" class="small"><i class="bi bi-arrow-left"></i> Back</a>
+<div class="card my-3">
+    <div class="card-body d-flex flex-wrap gap-4 align-items-center">
+        {% if user_photo(patient) %}<img class="avatar-lg" src="{{ user_photo(patient) }}" alt="">{% else %}<span class="avatar-lg">{{ patient.name[:1] }}</span>{% endif %}
+        <div class="flex-grow-1">
+            <h1 class="h4 mb-1">{{ patient.name }}</h1>
+            <div class="small text-muted d-flex flex-wrap gap-3">
+                <span class="text-capitalize"><i class="bi bi-gender-ambiguous"></i> {{ patient.gender or '—' }}</span>
+                <span><i class="bi bi-cake2"></i> {% if patient.dob %}{{ (today - patient.dob).days // 365 }} yrs{% else %}—{% endif %}</span>
+                <span><i class="bi bi-droplet"></i> {{ patient.blood_group or '—' }}</span>
+                <span><i class="bi bi-telephone"></i> {{ patient.phone }}</span>
+                {% if patient.emergency_contact %}<span><i class="bi bi-person-exclamation"></i> {{ patient.emergency_contact }}</span>{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card h-100">
+            <div class="card-header">Medical history</div>
+            <div class="card-body">
+                {% for h in history %}
+                <div class="{{ 'border-top pt-2 mt-2' if not loop.first }}">
+                    <span class="badge text-bg-{{ {'allergy': 'warning', 'condition': 'danger', 'surgery': 'info', 'medication': 'success'}[h.entry_type] }} text-capitalize">{{ h.entry_type }}</span>
+                    <strong class="ms-1">{{ h.title }}</strong>
+                    <div class="small text-muted">{{ ('Since ' ~ h.since_date|d) if h.since_date }} {{ h.notes or '' }}</div>
+                </div>
+                {% else %}<p class="text-muted small mb-0">Patient has not added any history.</p>{% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="card h-100">
+            <div class="card-header">Visits &amp; prescriptions (all doctors)</div>
+            <div class="card-body">
+                {% if visits %}
+                <div class="timeline">
+                    {% for v in visits %}
+                    <div class="timeline-item">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div><strong>{{ v.slot_date|d }}</strong> &middot; {{ v.doctor_name }} <span class="small text-muted">({{ v.department }})</span></div>
+                            {{ status_badge(v.status) }}
+                        </div>
+                        {% if diagnoses.get(v.id) %}<div class="small"><i class="bi bi-clipboard2-pulse text-brand"></i> {{ diagnoses[v.id] }}</div>{% endif %}
+                        {% if v.reason %}<div class="small text-muted">Reason: {{ v.reason }}</div>{% endif %}
+                        {% if v.prescription_id %}<a class="small" href="{{ url_for('patient.prescription', appt_id=v.id) }}">View prescription</a>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}{{ empty('clock-history', 'No visits recorded.') }}{% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

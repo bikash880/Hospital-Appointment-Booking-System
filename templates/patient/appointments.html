@@ -1,0 +1,62 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import status_badge, pay_badge, visit_badge, star_row, empty %}
+{% block title %}My Appointments{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 page-title mb-0">My appointments</h1>
+    <a href="{{ url_for('main.doctors') }}" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> New booking</a>
+</div>
+<ul class="nav nav-pills mb-3 gap-2" role="tablist">
+    {% for key, label in [('upcoming', 'Upcoming'), ('past', 'Past visits'), ('cancelled', 'Cancelled')] %}
+    <li class="nav-item"><button class="nav-link {{ 'active' if tab == key }}" data-bs-toggle="pill" data-bs-target="#tab-{{ key }}" type="button">
+        {{ label }} <span class="badge text-bg-light ms-1">{{ groups[key]|length }}</span></button></li>
+    {% endfor %}
+</ul>
+
+<div class="tab-content">
+{% for key in ['upcoming', 'past', 'cancelled'] %}
+<div class="tab-pane fade {{ 'show active' if tab == key }}" id="tab-{{ key }}">
+    {% for a in groups[key] %}
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+            <img class="doctor-thumb" src="{{ doctor_photo(a) }}" alt="">
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ a.doctor_name }} <span class="small text-muted fw-normal">&middot; {{ a.specialization }}</span></div>
+                <div class="small text-muted"><i class="bi bi-calendar3"></i> {{ a.slot_date|d('%a, %d %b %Y') }} &middot; <i class="bi bi-clock"></i> {{ a.start_time|hm }}
+                    &middot; MB-{{ '%06d'|format(a.id) }}</div>
+                <div class="mt-1 d-flex flex-wrap gap-1">{{ status_badge(a.status) }} {{ visit_badge(a.visit_type) }} {{ pay_badge(a.payment_status) }}</div>
+                {% if a.reason %}<div class="small text-muted mt-1"><i class="bi bi-chat-left-text"></i> {{ a.reason }}</div>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if key == 'upcoming' %}
+                    {% if a.visit_type == 'video' and a.payment_status == 'paid' %}
+                    <a class="btn btn-sm btn-success" href="{{ a.video_link }}" target="_blank" rel="noopener"><i class="bi bi-camera-video"></i> Join video</a>
+                    {% endif %}
+                    {% if a.payment_status == 'unpaid' %}
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('payment.checkout', appt_id=a.id) }}"><i class="bi bi-credit-card"></i> Pay {{ a.consultation_fee|inr }}</a>
+                    {% endif %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('patient.reschedule', appt_id=a.id) }}"><i class="bi bi-arrow-repeat"></i> Reschedule</a>
+                    <form method="post" action="{{ url_for('patient.cancel', appt_id=a.id) }}"
+                          data-confirm="Cancel this appointment?{{ ' Your payment will be refunded.' if a.payment_status == 'paid' }}">
+                        {{ csrf_field() }}<button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-circle"></i> Cancel</button></form>
+                {% endif %}
+                {% if a.prescription_id %}
+                    <a class="btn btn-sm btn-outline-success" href="{{ url_for('patient.prescription', appt_id=a.id) }}"><i class="bi bi-file-earmark-medical"></i> Prescription</a>
+                {% endif %}
+                {% if a.status == 'completed' %}
+                    {% if a.my_rating %}<a class="btn btn-sm btn-light border" href="{{ url_for('patient.review', appt_id=a.id) }}" title="Edit review">{{ star_row(a.my_rating) }}</a>
+                    {% else %}<a class="btn btn-sm btn-warning" href="{{ url_for('patient.review', appt_id=a.id) }}"><i class="bi bi-star"></i> Rate doctor</a>{% endif %}
+                {% endif %}
+                {% if a.status != 'cancelled' %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('patient.slip', appt_id=a.id) }}"><i class="bi bi-file-earmark-pdf"></i> Slip</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card">{{ empty('calendar2-x', 'Nothing here yet.', url_for('main.doctors') if key == 'upcoming', 'Book an appointment') }}</div>
+    {% endfor %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

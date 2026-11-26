@@ -1,0 +1,44 @@
+{% extends "layouts/dashboard.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Manage Doctors{% endblock %}
+{% block page %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 page-title mb-0">Doctors</h1>
+    <div class="d-flex gap-2">
+        <form class="d-flex gap-2" method="get"><input class="form-control" name="q" value="{{ q }}" placeholder="Search" aria-label="Search doctors">
+            <button class="btn btn-outline-primary"><i class="bi bi-search"></i></button></form>
+        <a class="btn btn-primary text-nowrap" href="{{ url_for('admin.doctor_form') }}"><i class="bi bi-person-plus"></i> Add doctor</a>
+    </div>
+</div>
+<div class="card">
+    {% if doctors %}
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Doctor</th><th>Department</th><th>Fee</th><th>Rating</th><th>Visits</th><th>Video</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+            {% for d in doctors %}
+            <tr class="{{ 'opacity-50' if not d.is_active }}">
+                <td><div class="d-flex align-items-center gap-2"><img class="doctor-thumb" style="width: 44px; height: 44px;" src="{{ doctor_photo(d) }}" alt="">
+                    <div><div class="fw-semibold">{{ d.name }}</div><div class="small text-muted">{{ d.email }}</div></div></div></td>
+                <td>{{ d.department }}<div class="small text-muted">{{ d.specialization }}</div></td>
+                <td>{{ d.consultation_fee|inr }}</td>
+                <td>{{ ('★ ' ~ d.rating) if d.rating else '—' }}</td>
+                <td>{{ d.visits }}</td>
+                <td>{{ '<i class="bi bi-check-lg text-success"></i>'|safe if d.video_consult else '—' }}</td>
+                <td>{% if d.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}</td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.doctor_form', doctor_id=d.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+                    <form class="d-inline" method="post" action="{{ url_for('admin.toggle_doctor', doctor_id=d.id) }}"
+                          {% if d.is_active %}data-confirm="Deactivate {{ d.name }}? They will be hidden from patients and unable to log in."{% endif %}>
+                        {{ csrf_field() }}
+                        <button class="btn btn-sm {{ 'btn-outline-danger' if d.is_active else 'btn-outline-success' }}">{{ 'Deactivate' if d.is_active else 'Activate' }}</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}{{ empty('person-badge', 'No doctors found.') }}{% endif %}
+</div>
+{% endblock %}

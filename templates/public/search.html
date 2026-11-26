@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import doctor_card, empty %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<form class="card p-3 mb-4" action="{{ url_for('main.search') }}">
+    <div class="input-group input-group-lg">
+        <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Search doctors, departments, health topics…" autofocus minlength="2" aria-label="Search">
+        <button class="btn btn-primary">Search</button>
+    </div>
+</form>
+{% set total = results.doctors|length + results.departments|length + results.posts|length %}
+{% if q|length < 2 %}
+    {{ empty('search', 'Type at least 2 characters to search.') }}
+{% elif not total %}
+    {{ empty('emoji-frown', 'No results for “' ~ q ~ '”. Try a different word.') }}
+{% else %}
+    <p class="text-muted">{{ total }} result{{ 's' if total != 1 }} for <strong>“{{ q }}”</strong></p>
+    {% if results.departments %}
+    <h5 class="mt-4 mb-3">Departments</h5>
+    <div class="row g-3">
+        {% for d in results.departments %}
+        <div class="col-md-6"><a class="card card-hover p-3 d-flex flex-row gap-3 text-reset" href="{{ url_for('main.doctors', department=d.id) }}">
+            <span class="feature-icon"><i class="bi bi-{{ d.icon }}"></i></span><div><strong>{{ d.name }}</strong><div class="small text-muted">{{ d.description }}</div></div></a></div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if results.doctors %}
+    <h5 class="mt-4 mb-3">Doctors</h5>
+    <div class="row g-4">{% for d in results.doctors %}<div class="col-sm-6 col-lg-4">{{ doctor_card(d) }}</div>{% endfor %}</div>
+    {% endif %}
+    {% if results.posts %}
+    <h5 class="mt-4 mb-3">Health articles</h5>
+    <div class="list-group">
+        {% for p in results.posts %}
+        <a class="list-group-item list-group-item-action py-3" href="{{ url_for('main.blog_post', slug=p.slug) }}">
+            <span class="badge bg-brand-soft text-brand">{{ p.category }}</span> <strong>{{ p.title }}</strong>
+            <div class="small text-muted">{{ p.summary }}</div></a>
+        {% endfor %}
+    </div>
+    {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Prescription{% endblock %}
+{% block content %}
+{# Viewable by the patient, the prescribing doctor and admin #}
+<div class="mx-auto" style="max-width: 860px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 no-print">
+        <a href="{{ request.referrer or url_for(session.role + '.dashboard') }}"><i class="bi bi-arrow-left"></i> Back</a>
+        <div class="d-flex gap-2">
+            {% if session.role == 'doctor' %}<a class="btn btn-outline-primary" href="{{ url_for('doctor.prescription', appt_id=rx.appointment_id) }}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+            <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+            <a class="btn btn-primary" href="{{ url_for('patient.prescription_download', appt_id=rx.appointment_id) }}"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a>
+        </div>
+    </div>
+    <div class="card rx-paper p-4 p-md-5">
+        <div class="d-flex justify-content-between flex-wrap gap-3 border-bottom pb-3 mb-3">
+            <div>
+                <h2 class="h4 text-brand mb-0"><i class="bi bi-plus-square-fill"></i> {{ cfg.HOSPITAL_NAME }}</h2>
+                <div class="small text-muted">{{ cfg.HOSPITAL_ADDRESS }} &middot; {{ cfg.HOSPITAL_PHONE }}</div>
+            </div>
+            <div class="text-md-end">
+                <div class="fw-semibold">{{ rx.doctor_name }}</div>
+                <div class="small text-muted">{{ rx.qualification }}<br>{{ rx.specialization }}</div>
+            </div>
+        </div>
+        <div class="row small mb-3 g-2">
+            <div class="col-sm-6"><strong>Patient:</strong> {{ rx.patient_name }}{{ ', ' ~ rx.gender|capitalize if rx.gender }}</div>
+            <div class="col-sm-3"><strong>Blood:</strong> {{ rx.blood_group or '—' }}</div>
+            <div class="col-sm-3 text-sm-end"><strong>Date:</strong> {{ rx.slot_date|d }}</div>
+        </div>
+        <div class="p-3 rounded-3 bg-brand-soft mb-4"><strong>Diagnosis:</strong> {{ rx.diagnosis }}</div>
+        <h3 class="h5"><span class="fs-3 fw-bold text-brand">&#8478;</span> Medicines</h3>
+        <div class="table-responsive mb-4">
+            <table class="table">
+                <thead><tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+                <tbody>
+                {% for i in items %}
+                <tr><td>{{ loop.index }}</td><td class="fw-semibold">{{ i.medicine }}</td><td>{{ i.dosage or '' }}</td>
+                    <td>{{ i.frequency or '' }}</td><td>{{ i.duration or '' }}</td><td class="small">{{ i.instructions or '' }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if rx.advice %}<h3 class="h6">Advice</h3><p class="text-muted" style="white-space: pre-line;">{{ rx.advice }}</p>{% endif %}
+        {% if rx.follow_up_date %}<p><i class="bi bi-calendar-event text-brand"></i> <strong>Follow-up:</strong> {{ rx.follow_up_date|d('%A, %d %B %Y') }}</p>{% endif %}
+        <div class="text-end mt-5"><div class="fw-semibold">{{ rx.doctor_name }}</div><div class="small text-muted">Digitally signed via MediBook</div></div>
+        <p class="small text-muted mt-4 mb-0">Frequency format: morning-afternoon-night (e.g. 1-0-1). Do not change doses without consulting your doctor.</p>
+    </div>
+</div>
+{% endblock %}
