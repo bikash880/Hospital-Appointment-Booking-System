@@ -6,6 +6,53 @@ MediBook is a full hospital website with online appointment booking. It was buil
 
 ---
 
+## Screenshots
+
+### Public website
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/01_home.jpg" alt="Home page" width="100%"><br><sub><b>Home page</b></sub></td><td width="50%" align="center"><img src="screenshots/02_departments.jpg" alt="Departments" width="100%"><br><sub><b>Departments</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/03_doctors_home.jpg" alt="Our doctors" width="100%"><br><sub><b>Our doctors</b></sub></td><td width="50%" align="center"><img src="screenshots/04_dark_mode.jpg" alt="Dark mode" width="100%"><br><sub><b>Dark mode</b></sub></td></tr>
+</table>
+
+### Login and registration
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/05_login_demo_accounts.jpg" alt="Login with all demo accounts" width="100%"><br><sub><b>Login with all demo accounts</b></sub></td><td width="50%" align="center"><img src="screenshots/06_register.jpg" alt="Patient registration" width="100%"><br><sub><b>Patient registration</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/07_otp_verify.jpg" alt="Email OTP verification" width="100%"><br><sub><b>Email OTP verification</b></sub></td><td></td></tr>
+</table>
+
+### Patient
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/08_find_doctor.jpg" alt="Find a doctor (filters)" width="100%"><br><sub><b>Find a doctor (filters)</b></sub></td><td width="50%" align="center"><img src="screenshots/09_book_appointment.jpg" alt="Book an appointment" width="100%"><br><sub><b>Book an appointment</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/10_payment_checkout.jpg" alt="Payment (test mode)" width="100%"><br><sub><b>Payment (test mode)</b></sub></td><td width="50%" align="center"><img src="screenshots/11_payment_success.jpg" alt="Payment successful" width="100%"><br><sub><b>Payment successful</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/12_patient_dashboard.jpg" alt="Patient dashboard" width="100%"><br><sub><b>Patient dashboard</b></sub></td><td width="50%" align="center"><img src="screenshots/13_patient_appointments.jpg" alt="My appointments" width="100%"><br><sub><b>My appointments</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/14_pdf_slip.jpg" alt="PDF appointment slip" width="100%"><br><sub><b>PDF appointment slip</b></sub></td><td></td></tr>
+</table>
+
+### Doctor
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/15_doctor_dashboard.jpg" alt="Doctor dashboard" width="100%"><br><sub><b>Doctor dashboard</b></sub></td><td width="50%" align="center"><img src="screenshots/16_doctor_slots.jpg" alt="Manage time slots" width="100%"><br><sub><b>Manage time slots</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/17_prescription_form.jpg" alt="Digital prescription" width="100%"><br><sub><b>Digital prescription</b></sub></td><td width="50%" align="center"><img src="screenshots/18_doctor_earnings.jpg" alt="Earnings" width="100%"><br><sub><b>Earnings</b></sub></td></tr>
+</table>
+
+### Admin
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/19_admin_dashboard.jpg" alt="Admin dashboard with charts" width="100%"><br><sub><b>Admin dashboard with charts</b></sub></td><td width="50%" align="center"><img src="screenshots/20_admin_doctors.jpg" alt="Manage doctors" width="100%"><br><sub><b>Manage doctors</b></sub></td></tr>
+  <tr><td width="50%" align="center"><img src="screenshots/21_admin_reports.jpg" alt="Reports with Excel/PDF export" width="100%"><br><sub><b>Reports with Excel/PDF export</b></sub></td><td></td></tr>
+</table>
+
+### Extras
+
+<table>
+  <tr><td width="50%" align="center"><img src="screenshots/22_chatbot.jpg" alt="Help chatbot" width="100%"><br><sub><b>Help chatbot</b></sub></td><td width="50%" align="center"><img src="screenshots/23_mobile.jpg" alt="Mobile view" width="260"><br><sub><b>Mobile view</b></sub></td></tr>
+</table>
+
+---
+
 ## 1. Features
 
 ### Public website
@@ -60,6 +107,7 @@ Hospital Appointment Booking System/
 ├── .env.example           # Copy to .env and fill in your own values (.env is never committed)
 ├── db.py                  # MySQL connection per request + query helpers
 ├── requirements.txt
+├── screenshots/           # App screenshots shown in this README
 ├── database/
 │   └── schema.sql         # 17 tables + constraints + rich sample data (relative to today's date)
 ├── routes/                # One Flask Blueprint per module
